@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1f3157">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="運動習慣ブック">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ストラボ式 運動習慣ブック</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --navy:#1f3157;
+    --navy-deep:#15233f;
+    --navy-ink:#1b2a4a;
+    --gold:#a9842f;
+    --gold-bright:#c79a3c;
+    --cream:#f3efe4;
+    --cream-deep:#ebe5d4;
+    --card:#fffdf8;
+    --ink:#2c2b26;
+    --ink-soft:#5f5d54;
+    --ink-faint:#8f8c7e;
+    --line:#ddd6c2;
+    --line-soft:#e8e2d1;
+    --danger:#9a3535;
+    --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    /* 文字スケール（少し大きめ・バランス重視） */
+    --fs-body:15.5px;
+    --fs-small:13px;
+    --fs-cardtitle:18px;
+    --fs-large:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  html{overflow-x:hidden;}
+  body{
+    font-family:var(--sans);
+    background:var(--navy-deep);
+    color:var(--ink);
+    line-height:1.8;
+    font-size:var(--fs-body);
+    -webkit-text-size-adjust:100%;
+    overflow-x:hidden;
+    overscroll-behavior-y:none;
+  }
+  #app{
+    max-width:480px;margin:0 auto;background:var(--cream);
+    min-height:100vh;min-height:100dvh;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom));
+    overflow-x:hidden;position:relative;
+  }
+  .screen{
+    display:none;
+    padding:20px 18px 0;
+    padding-left:calc(18px + env(safe-area-inset-left));
+    padding-right:calc(18px + env(safe-area-inset-right));
+  }
+  .screen.active{display:block;}
+
+  /* ===== 動き：画面切替の丁寧なフェード ===== */
+  @keyframes screenIn{
+    from{opacity:0;transform:translateY(10px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  /* カードが順にふわっと現れる */
+  @keyframes cardIn{
+    from{opacity:0;transform:translateY(14px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .screen.active > *{
+    animation:cardIn .5s cubic-bezier(.22,.61,.36,1) backwards;
+  }
+  .screen.active > *:nth-child(1){animation-delay:.02s;}
+  .screen.active > *:nth-child(2){animation-delay:.10s;}
+  .screen.active > *:nth-child(3){animation-delay:.18s;}
+  .screen.active > *:nth-child(4){animation-delay:.26s;}
+  .screen.active > *:nth-child(5){animation-delay:.34s;}
+  .screen.active > *:nth-child(6){animation-delay:.42s;}
+  .screen.active > *:nth-child(7){animation-delay:.50s;}
+  .screen.active > *:nth-child(8){animation-delay:.58s;}
+  /* 動きを減らす設定の端末では無効化 */
+  @media (prefers-reduced-motion:reduce){
+    .screen.active > *{animation:none;}
+    *{transition-duration:.01ms !important;}
+  }
+
+  .serif{font-family:var(--sans);}
+
+  .topbar{
+    background:var(--navy);color:#fff;
+    padding:16px 20px;
+    padding-top:calc(16px + env(safe-area-inset-top));
+    padding-left:calc(20px + env(safe-area-inset-left));
+    padding-right:calc(20px + env(safe-area-inset-right));
+    display:flex;align-items:center;gap:12px;
+    position:sticky;top:0;z-index:20;
+    border-bottom:2px solid var(--gold);
+  }
+  .topbar .logo{
+    width:36px;height:36px;border-radius:50%;
+    background:#fff;color:var(--navy);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:19px;
+  }
+  .topbar h1{font-size:18px;font-weight:700;letter-spacing:.04em;}
+  .topbar small{font-size:11px;color:#aab6cc;display:block;font-weight:400;}
+  .topbar .fontbtn{
+    margin-left:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    color:#fff;border-radius:8px;padding:7px 11px;font-family:inherit;font-size:12px;
+    cursor:pointer;display:flex;align-items:center;gap:5px;
+  }
+  .topbar .fontbtn:active{transform:scale(.95);}
+  .topbar .fontbtn .a-s{font-size:11px;}
+  .topbar .fontbtn .a-l{font-size:16px;font-weight:700;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:8px;padding:19px;margin-bottom:15px;
+    box-shadow:0 1px 3px rgba(31,49,87,.05);
+  }
+  .card-title{
+    font-size:var(--fs-cardtitle);font-weight:700;
+    color:var(--navy-ink);letter-spacing:.01em;line-height:1.5;
+  }
+  .card-rule{height:2px;background:var(--line-soft);margin:11px 0 13px;position:relative;border-radius:2px;}
+  .card-rule::before{content:"";position:absolute;left:0;top:0;width:42px;height:2px;background:var(--gold);border-radius:2px;}
+  .muted{color:var(--ink-soft);font-size:var(--fs-body);}
+  .faint{color:var(--ink-faint);font-size:var(--fs-small);line-height:1.7;}
+  .ornament{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gold);margin:9px 0 14px;}
+  .ornament::before,.ornament::after{content:"";height:1px;flex:1;max-width:46px;background:var(--gold);opacity:.5;}
+  .ornament .dot{font-size:9px;letter-spacing:3px;}
+
+  .hero{
+    background:var(--navy);border-radius:8px;
+    padding:24px 22px 26px;margin-bottom:15px;color:#fff;
+    position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(to right,transparent,var(--gold-bright),transparent);
+  }
+  .hero .label{font-size:14px;color:#bcc6da;letter-spacing:.05em;text-align:center;}
+  .ring-wrap{position:relative;width:170px;height:170px;margin:12px auto 4px;}
+  .ring-svg{width:100%;height:100%;transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--navy-deep);stroke-width:10;}
+  .ring-fill{
+    fill:none;stroke:var(--gold-bright);stroke-width:10;stroke-linecap:round;
+    stroke-dasharray:351.86;stroke-dashoffset:351.86;
+    transition:stroke-dashoffset 1s cubic-bezier(.34,1.2,.64,1);
+  }
+  .ring-inner{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+  }
+  .ring-dayrow{display:flex;align-items:baseline;gap:4px;}
+  .ring-dayrow .num{font-size:52px;font-weight:800;line-height:1;color:#fff;}
+  .ring-unit{font-size:16px;color:#d2d9e6;font-weight:600;}
+  .ring-prog{font-size:13px;color:var(--gold-bright);margin-top:5px;font-weight:600;letter-spacing:.03em;}
+
+  .cta{
+    width:100%;background:var(--navy);color:#fff;border:none;
+    border-radius:8px;padding:22px;
+    font-size:var(--fs-large);font-weight:700;letter-spacing:.05em;
+    cursor:pointer;margin-bottom:15px;position:relative;
+    transition:transform .14s cubic-bezier(.34,1.4,.64,1),box-shadow .14s;
+    box-shadow:0 4px 12px rgba(31,49,87,.2);
+    font-family:inherit;
+  }
+  .cta::before,.cta::after{
+    content:"";position:absolute;top:50%;width:16px;height:2px;
+    background:var(--gold-bright);border-radius:2px;
+  }
+  .cta::before{left:28px;}
+  .cta::after{right:28px;}
+  .cta:active{transform:scale(.97);box-shadow:0 1px 5px rgba(31,49,87,.2);}
+  .cta.cta-done{
+    background:linear-gradient(135deg,var(--gold),var(--gold-bright));
+    box-shadow:0 4px 16px rgba(169,132,47,.4);
+  }
+  .cta.cta-done::before,.cta.cta-done::after{background:rgba(255,255,255,.55);}
+  .detail-toggle{
+    width:100%;background:var(--cream);border:1.5px solid var(--line);
+    border-radius:8px;padding:14px 16px;font-family:var(--sans);font-size:14px;
+    font-weight:600;color:var(--ink-soft);cursor:pointer;margin-top:16px;
+    display:flex;align-items:center;justify-content:space-between;
+    transition:background .2s,border-color .2s;
+  }
+  .detail-toggle:active{background:var(--cream-deep);}
+  .detail-toggle.open{border-color:var(--gold);color:var(--navy-ink);}
+  .dt-arrow{transition:transform .3s cubic-bezier(.34,1.4,.64,1);display:inline-block;color:var(--gold);}
+  .detail-toggle.open .dt-arrow{transform:rotate(180deg);}
+  .detail-body{display:none;}
+  .detail-body.open{display:block;animation:fadeDown .28s cubic-bezier(.22,.61,.36,1);}
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+
+  .streak{display:flex;align-items:center;gap:14px;}
+  .streak .badge{
+    width:48px;height:48px;border-radius:50%;flex-shrink:0;
+    background:var(--navy);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;font-size:22px;
+    border:2px solid var(--gold);
+  }
+  .streak p{font-size:var(--fs-body);color:var(--ink-soft);line-height:1.6;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .tile{
+    background:var(--card);border:1px solid var(--line);border-radius:8px;
+    padding:20px 12px;text-align:center;cursor:pointer;font-family:inherit;
+    transition:transform .14s cubic-bezier(.34,1.4,.64,1);
+    box-shadow:0 1px 3px rgba(31,49,87,.05);
+  }
+  .tile:active{transform:scale(.95);}
+  .tile .ti{
+    width:46px;height:46px;margin:0 auto 9px;border-radius:50%;
+    background:var(--cream-deep);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tile .ti svg{width:24px;height:24px;}
+  .tile .tt{font-size:16px;font-weight:700;color:var(--navy-ink);}
+  .tile .ts{font-size:12px;color:var(--ink-faint);display:block;margin-top:3px;}
+
+  /* タップで記録した瞬間のはずむ動き（お祝い演出などで使用） */
+  @keyframes cellPop{
+    0%{transform:scale(.9);}
+    50%{transform:scale(1.12);}
+    100%{transform:scale(1);}
+  }
+
+  .step-banner{
+    text-align:center;font-size:13.5px;font-weight:600;
+    color:var(--gold);margin:3px 0 16px;letter-spacing:.03em;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  .step-banner::before,.step-banner::after{
+    content:"";height:1px;width:32px;background:var(--gold);opacity:.5;
+  }
+
+  .vrow{
+    display:flex;align-items:center;gap:14px;width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:8px;
+    padding:16px 16px;margin-bottom:11px;cursor:pointer;font-family:inherit;text-align:left;
+    transition:transform .14s cubic-bezier(.34,1.4,.64,1);
+    box-shadow:0 1px 3px rgba(31,49,87,.05);
+  }
+  .vrow:active{transform:scale(.98);}
+  .vrow .vno{
+    width:44px;height:44px;border-radius:50%;flex-shrink:0;
+    background:var(--navy);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:19px;
+  }
+  .vrow .vname{font-size:16px;font-weight:700;color:var(--navy-ink);}
+  .vrow .veff{font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.5;}
+  .vrow .varrow{margin-left:auto;color:var(--gold);flex-shrink:0;}
+  .vrow .varrow svg{width:18px;height:18px;}
+
+  .rgroup .rcat{
+    font-size:15px;font-weight:700;color:var(--navy-ink);margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .rgroup .rcat::before{content:"";width:6px;height:6px;background:var(--gold);transform:rotate(45deg);}
+  .ritem{
+    display:flex;align-items:center;gap:13px;width:100%;
+    background:var(--cream);border:1.5px solid var(--line-soft);border-radius:8px;
+    padding:15px 15px;margin-bottom:9px;cursor:pointer;font-family:inherit;text-align:left;
+    font-size:15.5px;color:var(--ink-soft);transition:background .25s,transform .12s;
+  }
+  .ritem:active{transform:scale(.99);}
+  .ritem .chk{
+    width:28px;height:28px;border:2px solid var(--line);border-radius:6px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    transition:background .25s,border-color .25s,transform .2s;
+  }
+  .ritem .chk svg{width:17px;height:17px;}
+  .ritem.on{color:var(--navy-ink);background:#fff;font-weight:600;}
+  .ritem.on .chk{background:var(--navy);border-color:var(--navy);}
+  @keyframes chkPop{0%{transform:scale(.6);}55%{transform:scale(1.2);}100%{transform:scale(1);}}
+  .ritem.on .chk{animation:chkPop .35s ease;}
+
+  textarea,input[type=number],input[type=text]{
+    font-family:var(--sans);border:2px solid var(--line);border-radius:8px;
+    padding:13px;font-size:16px;color:var(--ink);background:#fff;width:100%;
+    transition:border-color .2s;
+  }
+  textarea:focus,input:focus{outline:none;border-color:var(--gold);}
+  .charcount{font-size:12px;color:var(--ink-faint);text-align:right;margin-top:6px;}
+
+  .timerow{display:flex;align-items:center;gap:11px;}
+  .timerow input{width:110px;text-align:center;font-weight:700;font-size:19px;}
+  .timerow .timeunit{font-size:16px;color:var(--ink-soft);font-weight:600;}
+
+  .rating{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+  .ratebtn{
+    background:var(--cream);border:2px solid var(--line);border-radius:8px;
+    padding:9px 2px;cursor:pointer;font-family:var(--sans);
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    transition:transform .12s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s;
+  }
+  .ratebtn:active{transform:scale(.94);}
+  .ratebtn .rn{
+    font-size:17px;font-weight:700;color:var(--ink-soft);
+    width:26px;height:26px;border-radius:50%;background:#fff;border:1.5px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ratebtn .rl{font-size:9.5px;color:var(--ink-faint);font-weight:600;line-height:1.2;text-align:center;}
+  .ratebtn.sel{background:var(--navy);border-color:var(--navy);}
+  .ratebtn.sel .rn{background:var(--gold-bright);border-color:var(--gold-bright);color:#fff;}
+  .ratebtn.sel .rl{color:#fff;}
+
+  .ev{display:flex;gap:14px;margin-bottom:17px;}
+  .ev:last-child{margin-bottom:0;}
+  .ev .evn{
+    width:38px;height:38px;border-radius:50%;flex-shrink:0;
+    background:var(--navy);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:16px;
+  }
+  .ev .evt{font-size:16px;font-weight:700;color:var(--navy-ink);}
+  .ev .evd{font-size:13.5px;color:var(--ink-soft);line-height:1.7;}
+
+  .reward{
+    border:2px solid var(--gold);border-radius:8px;
+    padding:22px 16px;text-align:center;margin-top:9px;
+    background:var(--navy);position:relative;overflow:hidden;
+  }
+  .reward .rlabel{font-size:12.5px;color:var(--gold-bright);letter-spacing:.13em;font-weight:600;}
+  .reward-amount{display:flex;align-items:baseline;justify-content:center;gap:6px;margin-top:7px;}
+  .reward-amount .off-num{font-size:48px;font-weight:800;color:#fff;}
+  .reward-amount .off-yen{font-size:19px;font-weight:700;color:#fff;}
+  .reward-text{font-size:13px;color:#bcc6da;margin-top:9px;line-height:1.7;}
+  .reward.achieved{border-color:var(--gold-bright);}
+  .reward.achieved .off-num,.reward.achieved .off-yen{color:var(--gold-bright);}
+  /* 達成時に光がよぎる演出 */
+  @keyframes shine{
+    0%{left:-60%;}
+    100%{left:130%;}
+  }
+  .reward.achieved::after{
+    content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);
+    animation:shine 2.4s ease-in-out 1;
+  }
+
+  .navbar{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+    width:100%;max-width:480px;background:var(--card);
+    border-top:1px solid var(--line);
+    display:flex;padding:8px 4px;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:30;box-shadow:0 -2px 12px rgba(31,49,87,.06);
+  }
+  .navbtn{
+    flex:1;background:none;border:none;font-family:var(--sans);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:8px 0;min-height:60px;
+    color:var(--ink-faint);font-size:10.5px;font-weight:600;
+    transition:color .2s;
+  }
+  .navbtn svg{width:24px;height:24px;transition:transform .25s cubic-bezier(.34,1.4,.64,1);}
+  .navbtn.active{color:var(--navy);}
+  .navbtn.active svg{transform:translateY(-2px) scale(1.08);}
+  .navbtn.active .navdot{opacity:1;}
+  .navdot{width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:0;transition:opacity .25s;}
+  .navbtn:active{opacity:.55;}
+
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(21,35,63,.62);
+    display:none;align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .modal-bg.show{display:flex;animation:bgIn .25s ease;}
+  @keyframes bgIn{from{opacity:0;}to{opacity:1;}}
+  .modal{
+    background:var(--card);border-radius:14px 14px 0 0;width:100%;max-width:480px;
+    padding:24px 20px calc(24px + env(safe-area-inset-bottom));
+    padding-left:calc(20px + env(safe-area-inset-left));
+    padding-right:calc(20px + env(safe-area-inset-right));
+    max-height:90vh;max-height:90dvh;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    border-top:3px solid var(--gold);
+    animation:slideUp .34s cubic-bezier(.22,.61,.36,1);
+  }
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .modal h3{font-size:20px;font-weight:700;color:var(--navy-ink);}
+  .modal .mlabel{font-size:13.5px;font-weight:600;color:var(--ink-soft);margin:18px 0 8px;}
+  .daterow{display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
+  .daterow input{width:80px;text-align:center;font-weight:700;font-size:19px;}
+  .daterow .slash{font-size:22px;color:var(--ink-soft);font-weight:700;}
+  .btn{
+    border:none;border-radius:8px;font-family:var(--sans);font-size:16px;font-weight:700;
+    padding:17px;cursor:pointer;letter-spacing:.03em;
+    transition:transform .12s cubic-bezier(.34,1.4,.64,1);
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-ghost{background:var(--cream);color:var(--ink-soft);border:1.5px solid var(--line);}
+  .btn-today{
+    background:var(--navy);color:var(--gold-bright);
+    padding:13px 17px;font-size:14px;border-radius:8px;border:none;
+    font-family:var(--sans);font-weight:700;cursor:pointer;margin-left:auto;
+    transition:transform .12s;
+  }
+  .btn-today:active{transform:scale(.95);}
+  .btn-clear{
+    background:none;color:var(--danger);font-size:14px;padding:13px;width:100%;
+    border:none;font-family:var(--sans);cursor:pointer;margin-top:9px;
+  }
+
+  .toast{
+    position:fixed;bottom:114px;left:50%;
+    transform:translateX(-50%) translateY(24px);
+    background:var(--navy);color:#fff;padding:14px 24px;border-radius:8px;
+    font-size:14px;font-weight:600;opacity:0;transition:all .32s cubic-bezier(.22,.61,.36,1);
+    z-index:60;pointer-events:none;
+    border:1.5px solid var(--gold);box-shadow:0 6px 20px rgba(21,35,63,.35);
+    max-width:90%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* 達成お祝いオーバーレイ */
+  .celebrate{
+    position:fixed;inset:0;z-index:70;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(21,35,63,.55);
+  }
+  .celebrate.show{display:flex;animation:bgIn .3s ease;}
+  .celebrate .cbox{
+    background:var(--card);border-radius:14px;border-top:3px solid var(--gold);
+    padding:32px 28px;text-align:center;max-width:300px;margin:0 20px;
+    animation:slideUp .4s cubic-bezier(.22,.61,.36,1);
+  }
+  .celebrate .ccrown{
+    width:64px;height:64px;margin:0 auto 14px;border-radius:50%;
+    background:var(--navy);border:2px solid var(--gold);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+    animation:cellPop .5s cubic-bezier(.34,1.5,.64,1);
+  }
+  .celebrate .ccrown svg{width:34px;height:34px;}
+  .celebrate h4{font-size:19px;font-weight:700;color:var(--navy-ink);margin-bottom:6px;}
+  .celebrate p{font-size:14px;color:var(--ink-soft);line-height:1.7;}
+  .celebrate .cbtn{
+    margin-top:18px;background:var(--navy);color:#fff;border:none;border-radius:8px;
+    padding:14px 28px;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;
+  }
+
+  /* 文字特大モード */
+  body.fs-large{
+    --fs-body:17.5px;--fs-small:14.5px;--fs-cardtitle:20px;--fs-large:22px;
+  }
+
+  /* ===== 種目ライブラリ ===== */
+  .cat-tabs{
+    display:flex;gap:7px;overflow-x:auto;padding:4px 2px 12px;
+    margin:0 -2px;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .cat-tabs::-webkit-scrollbar{display:none;}
+  .cat-tab{
+    flex-shrink:0;padding:9px 15px;border-radius:99px;
+    background:var(--cream-deep);color:var(--ink-soft);
+    border:1.5px solid transparent;font-family:var(--sans);font-size:13.5px;
+    font-weight:600;cursor:pointer;white-space:nowrap;
+    transition:all .2s ease;
+  }
+  .cat-tab.active{
+    background:var(--navy);color:var(--gold-bright);
+    border-color:var(--gold);
+  }
+  .cat-tab .cat-count{
+    margin-left:5px;opacity:.75;font-size:12px;
+  }
+
+  .ex-list{display:flex;flex-direction:column;gap:10px;}
+  .ex-card{
+    background:var(--card);border-radius:10px;
+    border:1px solid var(--line);
+    padding:14px 15px;cursor:pointer;
+    display:flex;align-items:center;gap:12px;
+    text-align:left;font-family:var(--sans);
+    transition:transform .15s ease, box-shadow .15s ease;
+    width:100%;
+  }
+  .ex-card:active{transform:scale(.98);}
+  .ex-card .ex-no{
+    flex-shrink:0;width:38px;height:38px;border-radius:50%;
+    background:var(--cream-deep);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;
+  }
+  .ex-card.prescribed .ex-no{
+    background:var(--navy);color:var(--gold-bright);
+    border:1.5px solid var(--gold);
+  }
+  .ex-card .ex-body{flex:1;min-width:0;}
+  .ex-card .ex-cat{
+    font-size:11.5px;color:var(--ink-faint);font-weight:600;
+    letter-spacing:.03em;margin-bottom:2px;
+  }
+  .ex-card .ex-name{
+    font-size:15.5px;font-weight:700;color:var(--navy-ink);
+    line-height:1.4;
+  }
+  .ex-card .ex-tag{
+    display:inline-block;margin-left:6px;font-size:10.5px;
+    color:var(--gold);font-weight:700;letter-spacing:.05em;
+    vertical-align:middle;
+  }
+  .ex-card .ex-arrow{
+    flex-shrink:0;color:var(--ink-faint);
+  }
+  .ex-card .ex-arrow svg{width:18px;height:18px;}
+
+  .ex-empty{
+    text-align:center;padding:30px 20px;color:var(--ink-faint);
+    font-size:14px;
+  }
+
+  /* 種目詳細モーダル */
+  .ex-detail{
+    background:var(--card);border-radius:12px;
+    width:calc(100% - 36px);max-width:420px;
+    max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    border-top:3px solid var(--gold);
+    animation:slideUp .4s cubic-bezier(.22,.61,.36,1);
+  }
+  .ex-detail .exd-head{
+    padding:20px 22px 14px;border-bottom:1px solid var(--line-soft);
+  }
+  .ex-detail .exd-cat{
+    font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.06em;
+    margin-bottom:4px;
+  }
+  .ex-detail .exd-name{
+    font-size:19px;font-weight:700;color:var(--navy-ink);line-height:1.45;
+  }
+  .ex-detail .exd-body{padding:18px 22px;}
+  .ex-detail .exd-section{margin-bottom:18px;}
+  .ex-detail .exd-label{
+    display:flex;align-items:center;gap:7px;
+    font-size:13px;font-weight:700;color:var(--navy);
+    margin-bottom:8px;letter-spacing:.02em;
+  }
+  .ex-detail .exd-label::before{
+    content:"";display:inline-block;width:7px;height:7px;
+    border-radius:50%;background:var(--gold);
+  }
+  .ex-detail .exd-text{
+    font-size:14.5px;color:var(--ink);line-height:1.8;
+  }
+  .ex-detail .exd-tip{
+    background:var(--cream-deep);border-radius:8px;
+    padding:12px 14px;font-size:14px;line-height:1.75;color:var(--ink);
+  }
+  .ex-detail .exd-img{
+    width:100%;aspect-ratio:4/3;background:var(--cream-deep);
+    border-radius:8px;display:flex;align-items:center;justify-content:center;
+    color:var(--ink-faint);font-size:13px;margin-bottom:14px;
+  }
+  .ex-detail .exd-actions{
+    display:flex;gap:10px;padding:14px 22px 22px;
+    border-top:1px solid var(--line-soft);
+  }
+
+  /* 処方トグルボタン */
+  .btn-rx{
+    flex:2;background:var(--navy);color:var(--gold-bright);
+    border:1.5px solid var(--gold);
+  }
+  .btn-rx.on{
+    background:var(--gold);color:#fff;border-color:var(--gold);
+  }
+
+  /* 記録モーダル内の種目セレクター */
+  .ex-picker{
+    background:var(--cream);border:1px dashed var(--line);
+    border-radius:8px;padding:11px 13px;font-size:13.5px;
+    color:var(--navy);cursor:pointer;font-family:var(--sans);
+    width:100%;text-align:left;font-weight:600;
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:6px;
+  }
+  .ex-picker .pick-arrow{color:var(--ink-faint);font-size:14px;}
+
+  .ex-selected{
+    margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;
+  }
+  .ex-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--navy);color:var(--gold-bright);
+    padding:6px 10px;border-radius:99px;font-size:12.5px;font-weight:600;
+    border:1px solid var(--gold);
+  }
+  .ex-chip .x{
+    cursor:pointer;font-size:14px;line-height:1;opacity:.8;
+    padding-left:2px;
+  }
+
+  /* 種目選択シート(モーダル) */
+  .picker-sheet{
+    background:var(--card);border-radius:12px 12px 0 0;
+    width:100%;max-width:480px;
+    max-height:85vh;max-height:85dvh;
+    display:flex;flex-direction:column;
+    animation:slideUp .35s cubic-bezier(.22,.61,.36,1);
+  }
+  .picker-sheet .ps-head{
+    padding:18px 20px 12px;border-bottom:1px solid var(--line-soft);
+    flex-shrink:0;
+  }
+  .picker-sheet .ps-title{
+    font-size:16px;font-weight:700;color:var(--navy-ink);
+    margin-bottom:10px;
+  }
+  .picker-sheet .ps-search{
+    width:100%;padding:10px 13px;border:1px solid var(--line);
+    border-radius:8px;font-family:var(--sans);font-size:14px;
+    background:var(--cream);color:var(--ink);
+  }
+  .picker-sheet .ps-search:focus{
+    outline:none;border-color:var(--navy);background:#fff;
+  }
+  .picker-sheet .ps-body{
+    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:10px 16px 16px;
+  }
+  .picker-sheet .ps-section-label{
+    font-size:11.5px;font-weight:700;color:var(--gold);
+    letter-spacing:.08em;margin:14px 4px 8px;
+  }
+  .picker-sheet .ps-section-label:first-child{margin-top:6px;}
+  .picker-sheet .ps-row{
+    display:flex;align-items:center;gap:11px;padding:11px 12px;
+    border-radius:8px;cursor:pointer;background:transparent;
+    border:none;width:100%;text-align:left;font-family:var(--sans);
+    transition:background .15s ease;
+  }
+  .picker-sheet .ps-row:active{background:var(--cream-deep);}
+  .picker-sheet .ps-row.on{background:var(--cream-deep);}
+  .picker-sheet .ps-chk{
+    flex-shrink:0;width:22px;height:22px;border-radius:5px;
+    border:2px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .picker-sheet .ps-row.on .ps-chk{
+    background:var(--navy);border-color:var(--navy);color:#fff;
+  }
+  .picker-sheet .ps-chk svg{width:14px;height:14px;}
+  .picker-sheet .ps-info{flex:1;min-width:0;}
+  .picker-sheet .ps-cat{
+    font-size:11px;color:var(--ink-faint);font-weight:600;
+  }
+  .picker-sheet .ps-name{
+    font-size:14.5px;font-weight:600;color:var(--navy-ink);
+    line-height:1.4;
+  }
+  .picker-sheet .ps-foot{
+    padding:14px 18px;border-top:1px solid var(--line-soft);
+    display:flex;gap:10px;flex-shrink:0;
+  }
+  .modal-bg.picker-bg{
+    align-items:flex-end;
+  }
+  @media (min-width:520px){
+    .modal-bg.picker-bg{align-items:center;}
+    .picker-sheet{border-radius:12px;max-height:80vh;}
+  }
+
+  /* ============================================================
+     初回ガイド / リマインダー / 安全注意 / 連絡先
+     ============================================================ */
+
+  /* --- 初回ガイド（オンボーディング） --- */
+  .onboard{
+    position:fixed;inset:0;z-index:80;display:none;
+    background:var(--navy-deep);
+    flex-direction:column;
+  }
+  .onboard.show{display:flex;animation:bgIn .3s ease;}
+  .ob-track{
+    flex:1;display:flex;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .ob-track::-webkit-scrollbar{display:none;}
+  .ob-slide{
+    flex:0 0 100%;scroll-snap-align:center;
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;
+    padding:40px 30px;
+    padding-top:calc(40px + env(safe-area-inset-top));
+    color:#fff;
+  }
+  .ob-icon{
+    width:104px;height:104px;border-radius:50%;
+    background:var(--navy);border:2px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    margin-bottom:26px;
+    box-shadow:0 6px 22px rgba(21,35,63,.5);
+  }
+  .ob-icon svg{width:52px;height:52px;color:var(--gold-bright);}
+  .ob-step{
+    font-size:12.5px;font-weight:700;letter-spacing:.14em;
+    color:var(--gold-bright);margin-bottom:10px;
+  }
+  .ob-title{
+    font-size:22px;font-weight:800;line-height:1.5;
+    margin-bottom:14px;letter-spacing:.02em;
+  }
+  .ob-text{
+    font-size:15.5px;line-height:1.9;color:#cdd5e3;
+    max-width:340px;
+  }
+  .ob-text b{color:#fff;}
+  .ob-add-steps{
+    text-align:left;margin-top:20px;max-width:330px;
+  }
+  .ob-add-row{
+    display:flex;align-items:flex-start;gap:12px;
+    margin-bottom:13px;font-size:14.5px;line-height:1.7;color:#cdd5e3;
+  }
+  .ob-add-row .obn{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:#fff;font-weight:800;font-size:14px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ob-foot{
+    padding:18px 24px calc(20px + env(safe-area-inset-bottom));
+    flex-shrink:0;
+  }
+  .ob-dots{
+    display:flex;justify-content:center;gap:8px;margin-bottom:16px;
+  }
+  .ob-dot{
+    width:8px;height:8px;border-radius:50%;
+    background:rgba(255,255,255,.25);transition:all .25s;
+  }
+  .ob-dot.on{background:var(--gold-bright);width:22px;border-radius:99px;}
+  .ob-btns{display:flex;gap:11px;align-items:center;}
+  .ob-skip{
+    background:none;border:none;color:#aab6cc;
+    font-family:var(--sans);font-size:14px;font-weight:600;
+    padding:15px 6px;cursor:pointer;flex-shrink:0;
+  }
+  .ob-next{
+    flex:1;background:var(--gold);color:#fff;border:none;
+    border-radius:8px;padding:17px;font-family:var(--sans);
+    font-size:16.5px;font-weight:800;letter-spacing:.04em;cursor:pointer;
+    transition:transform .12s;
+  }
+  .ob-next:active{transform:scale(.97);}
+
+  /* --- 「ホーム画面に追加」リマインダー帯（初回ガイド後も残す） --- */
+  .pin-banner{
+    background:var(--navy);border:1.5px solid var(--gold);
+    border-radius:10px;padding:13px 14px;margin-bottom:15px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .pin-banner .pin-ic{
+    width:38px;height:38px;border-radius:9px;flex-shrink:0;
+    background:rgba(255,255,255,.1);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pin-banner .pin-ic svg{width:21px;height:21px;}
+  .pin-banner .pin-txt{flex:1;min-width:0;}
+  .pin-banner .pin-t{font-size:13.5px;font-weight:700;color:#fff;line-height:1.5;}
+  .pin-banner .pin-s{font-size:12px;color:#bcc6da;margin-top:2px;line-height:1.6;}
+  .pin-banner .pin-how{
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    color:#fff;border-radius:7px;padding:8px 11px;font-size:12px;
+    font-family:var(--sans);font-weight:700;cursor:pointer;flex-shrink:0;
+  }
+  .pin-banner .pin-x{
+    background:none;border:none;color:#8794ab;font-size:20px;
+    cursor:pointer;padding:2px 4px;flex-shrink:0;line-height:1;
+  }
+
+  /* --- リマインダー（経過日数のやさしい声かけ） --- */
+  .remind{
+    border-radius:10px;padding:15px 16px;margin-bottom:15px;
+    display:flex;align-items:center;gap:13px;
+    border:1.5px solid var(--gold);background:var(--card);
+  }
+  .remind .rm-ic{
+    width:42px;height:42px;border-radius:50%;flex-shrink:0;
+    background:var(--navy);color:var(--gold-bright);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .remind .rm-ic svg{width:23px;height:23px;}
+  .remind .rm-txt{font-size:14.5px;color:var(--ink);line-height:1.65;font-weight:600;}
+  .remind .rm-txt b{color:var(--navy-ink);}
+
+  /* --- 安全のための注意（学ぶ画面） --- */
+  .safety-card{
+    background:var(--card);border:1px solid var(--line);
+    border-left:4px solid var(--danger);
+    border-radius:8px;padding:19px;margin-bottom:15px;
+  }
+  .safety-card .sc-head{
+    display:flex;align-items:center;gap:9px;margin-bottom:6px;
+  }
+  .safety-card .sc-ic{
+    width:30px;height:30px;border-radius:50%;flex-shrink:0;
+    background:var(--danger);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .safety-card .sc-ic svg{width:18px;height:18px;}
+  .safety-card .sc-title{
+    font-size:var(--fs-cardtitle);font-weight:700;color:var(--danger);
+  }
+  .safety-list{margin-top:13px;}
+  .safety-list .sl-item{
+    display:flex;gap:11px;padding:10px 0;
+    border-top:1px solid var(--line-soft);
+    font-size:14.5px;line-height:1.75;color:var(--ink);
+  }
+  .safety-list .sl-item:first-child{border-top:none;padding-top:4px;}
+  .safety-list .sl-item .sl-dot{
+    flex-shrink:0;width:7px;height:7px;margin-top:8px;
+    background:var(--danger);transform:rotate(45deg);
+  }
+  .safety-list .sl-item b{color:var(--navy-ink);}
+
+  /* --- 連絡先カード --- */
+  .contact-card .cc-row{
+    display:flex;align-items:center;gap:13px;
+    padding:13px 0;border-top:1px solid var(--line-soft);
+  }
+  .contact-card .cc-row:first-of-type{border-top:none;}
+  .contact-card .cc-ic{
+    width:40px;height:40px;border-radius:9px;flex-shrink:0;
+    background:var(--cream-deep);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .contact-card .cc-ic svg{width:21px;height:21px;}
+  .contact-card .cc-body{flex:1;min-width:0;}
+  .contact-card .cc-label{font-size:12px;color:var(--ink-faint);font-weight:600;}
+  .contact-card .cc-value{
+    font-size:15.5px;font-weight:700;color:var(--navy-ink);
+    line-height:1.5;margin-top:1px;word-break:break-word;
+  }
+  .contact-card a.cc-value{color:var(--navy);text-decoration:none;}
+  .contact-card .cc-call{
+    flex-shrink:0;background:var(--navy);color:#fff;
+    border-radius:8px;padding:10px 15px;font-size:14px;font-weight:700;
+    text-decoration:none;font-family:var(--sans);
+  }
+
+
+  .journey{
+    position:relative;
+    padding:6px 0 30px;
+  }
+  /* 道の中心線（背景の縦ライン）。各STEPブロックごとに敷く */
+  .jstep{
+    position:relative;
+    padding:0 4px;
+  }
+  /* STEPの関所（ゲート）ヘッダー */
+  .gate{
+    position:relative;
+    margin:0 auto 4px;
+    background:var(--navy);
+    border:2px solid var(--gold);
+    border-radius:12px;
+    padding:14px 16px;
+    display:flex;align-items:center;gap:13px;
+    box-shadow:0 4px 14px rgba(21,35,63,.22);
+    overflow:hidden;
+  }
+  .gate::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(to right,transparent,var(--gold-bright),transparent);
+  }
+  .gate.locked{
+    background:var(--cream-deep);
+    border-color:var(--line);
+    box-shadow:none;
+  }
+  .gate.locked::before{display:none;}
+  .gate .gate-badge{
+    width:46px;height:46px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:15px;letter-spacing:.02em;
+    background:var(--gold);color:#fff;
+    border:2px solid var(--gold-bright);
+  }
+  .gate.locked .gate-badge{
+    background:#fff;color:var(--ink-faint);
+    border-color:var(--line);
+  }
+  .gate.cleared .gate-badge{
+    background:var(--gold-bright);
+  }
+  .gate .gate-badge svg{width:24px;height:24px;}
+  .gate .gate-text{flex:1;min-width:0;}
+  .gate .gate-name{
+    font-size:16px;font-weight:800;color:#fff;letter-spacing:.04em;
+    line-height:1.4;
+  }
+  .gate.locked .gate-name{color:var(--ink-faint);}
+  .gate .gate-sub{
+    font-size:12px;font-weight:600;margin-top:2px;
+    color:var(--gold-bright);
+  }
+  .gate.locked .gate-sub{color:var(--ink-faint);}
+  .gate .gate-status{
+    flex-shrink:0;font-size:11.5px;font-weight:700;
+    padding:5px 11px;border-radius:99px;letter-spacing:.03em;
+    background:rgba(255,255,255,.14);color:#fff;
+  }
+  .gate.cleared .gate-status{
+    background:var(--gold-bright);color:#fff;
+  }
+  .gate.locked .gate-status{
+    background:#fff;color:var(--ink-faint);border:1px solid var(--line);
+  }
+
+  /* 道（縦のうねるパス）と日付の石 */
+  .jpath{
+    position:relative;
+    padding:8px 0 14px;
+  }
+  /* 中央の道ライン */
+  .jpath::before{
+    content:"";position:absolute;
+    left:50%;top:0;bottom:0;width:16px;
+    transform:translateX(-50%);
+    background:repeating-linear-gradient(
+      to bottom,
+      var(--cream-deep) 0 13px,
+      transparent 13px 22px
+    );
+    border-radius:99px;
+  }
+  /* 達成済み区間を金色で塗る進捗ライン */
+  .jpath .jfill{
+    position:absolute;left:50%;top:0;width:16px;
+    transform:translateX(-50%);
+    background:linear-gradient(to bottom,var(--gold),var(--gold-bright));
+    border-radius:99px;
+    box-shadow:0 0 10px rgba(199,154,60,.45);
+    transition:height 1s cubic-bezier(.34,1.1,.64,1);
+  }
+  .jpath.locked::before{opacity:.55;}
+
+  /* 日付の石（ノード）。左右ジグザグに配置 */
+  .jnode{
+    position:relative;
+    display:flex;align-items:center;
+    min-height:74px;
+    z-index:2;
+  }
+  .jnode.left{justify-content:flex-start;}
+  .jnode.right{justify-content:flex-end;}
+  .daystone{
+    width:78px;height:78px;border-radius:22px;
+    border:2.5px solid var(--line);
+    background:var(--cream);
+    cursor:pointer;font-family:var(--sans);
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;
+    box-shadow:0 2px 6px rgba(31,49,87,.08);
+    transition:transform .16s cubic-bezier(.34,1.5,.64,1),
+               background .3s,border-color .3s,box-shadow .3s;
+    position:relative;
+  }
+  .daystone:active{transform:scale(.9);}
+  .daystone .ds-day{
+    font-size:13px;font-weight:700;color:var(--ink-faint);
+    letter-spacing:.02em;
+  }
+  .daystone .ds-main{
+    font-size:25px;font-weight:800;color:var(--ink-soft);
+    line-height:1;
+  }
+  .daystone .ds-date{
+    font-size:10.5px;color:var(--ink-faint);font-weight:600;
+  }
+  /* 達成済みの石 */
+  .daystone.filled{
+    background:var(--navy);border-color:var(--gold);
+    box-shadow:0 3px 10px rgba(21,35,63,.28);
+  }
+  .daystone.filled .ds-day{color:#aab6cc;}
+  .daystone.filled .ds-main{color:var(--gold-bright);}
+  .daystone.filled .ds-main svg{width:26px;height:26px;}
+  .daystone.filled .ds-date{color:#c8cfdc;}
+  /* 「今ここ」＝次に記録する石 */
+  .daystone.current{
+    border-color:var(--gold-bright);
+    background:#fff;
+    box-shadow:0 0 0 4px rgba(199,154,60,.18),
+               0 4px 14px rgba(199,154,60,.3);
+    animation:stonePulse 2.2s ease-in-out infinite;
+  }
+  @keyframes stonePulse{
+    0%,100%{box-shadow:0 0 0 4px rgba(199,154,60,.18),0 4px 14px rgba(199,154,60,.3);}
+    50%{box-shadow:0 0 0 9px rgba(199,154,60,.06),0 4px 18px rgba(199,154,60,.4);}
+  }
+  .daystone.current .ds-main{color:var(--navy);}
+  /* ロック中（先のSTEP）の石 */
+  .daystone.locked{
+    background:var(--cream-deep);
+    border-color:var(--line-soft);
+    opacity:.72;
+    cursor:default;
+  }
+  .daystone.locked .ds-main{color:var(--ink-faint);}
+  /* 記録した瞬間のはずむ動き */
+  @keyframes stonePop{
+    0%{transform:scale(.85);}
+    45%{transform:scale(1.16);}
+    100%{transform:scale(1);}
+  }
+  .daystone.juststone{animation:stonePop .46s cubic-bezier(.34,1.5,.64,1);}
+
+  /* アバター（現在地キャラクター） */
+  .avatar{
+    position:absolute;
+    width:54px;height:54px;
+    z-index:5;
+    pointer-events:none;
+    transition:opacity .3s;
+  }
+  .avatar .av-body{
+    width:54px;height:54px;
+    filter:drop-shadow(0 4px 6px rgba(21,35,63,.35));
+    animation:avFloat 2.6s ease-in-out infinite;
+  }
+  @keyframes avFloat{
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-5px);}
+  }
+  .avatar .av-tag{
+    position:absolute;top:-19px;left:50%;
+    transform:translateX(-50%);
+    background:var(--navy);color:#fff;
+    font-size:10px;font-weight:700;letter-spacing:.04em;
+    padding:3px 9px;border-radius:99px;white-space:nowrap;
+    border:1px solid var(--gold);
+  }
+  .avatar .av-tag::after{
+    content:"";position:absolute;bottom:-4px;left:50%;
+    transform:translateX(-50%) rotate(45deg);
+    width:7px;height:7px;background:var(--navy);
+    border-right:1px solid var(--gold);border-bottom:1px solid var(--gold);
+  }
+
+  /* スタート旗・ゴール旗 */
+  .jmark{
+    display:flex;flex-direction:column;align-items:center;
+    gap:5px;padding:4px 0;
+  }
+  .jmark .jflag{
+    width:56px;height:56px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--navy);border:2px solid var(--gold);
+  }
+  .jmark .jflag svg{width:28px;height:28px;color:var(--gold-bright);}
+  .jmark.goal .jflag{background:var(--gold);border-color:var(--gold-bright);}
+  .jmark.goal .jflag svg{color:#fff;}
+  .jmark .jmark-label{
+    font-size:12.5px;font-weight:700;letter-spacing:.06em;
+    color:var(--navy-ink);
+  }
+  .jmark.goal .jmark-label{color:var(--gold);}
+  .jmark .jmark-sub{
+    font-size:11px;color:var(--ink-faint);
+  }
+
+  /* STEPクリア演出：道に光が走る（豪華版） */
+  @keyframes pathSweep{
+    0%{top:-30%;opacity:0;}
+    12%{opacity:1;}
+    88%{opacity:1;}
+    100%{top:108%;opacity:0;}
+  }
+  .jpath .jspark{
+    position:absolute;left:50%;width:30px;height:30%;
+    transform:translateX(-50%);
+    background:linear-gradient(to bottom,
+      transparent,rgba(255,236,179,.95),transparent);
+    border-radius:99px;
+    pointer-events:none;z-index:3;
+    filter:blur(2px);
+    display:none;
+  }
+  .jpath.sweep .jspark{
+    display:block;
+    animation:pathSweep 1.5s cubic-bezier(.4,0,.3,1) 1;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .daystone.current{animation:none;}
+    .avatar .av-body{animation:none;}
+    .jpath.sweep .jspark{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="logo">S</div>
+    <div>
+      <h1>運動習慣ブック</h1>
+      <small>STROKE LAB ニューロリハビリ研究所</small>
+    </div>
+    <button class="fontbtn" id="fontbtn">
+      <span class="a-s">A</span><span class="a-l">A</span>
+    </button>
+  </div>
+
+  <div class="screen active" id="s-home">
+    <div id="home-reminder"></div>
+    <div id="home-pin"></div>
+    <div class="hero">
+      <div class="label">ストラボ式 運動習慣ブック</div>
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle class="ring-bg" cx="70" cy="70" r="56"/>
+          <circle class="ring-fill" id="home-ring" cx="70" cy="70" r="56"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="ring-dayrow"><span class="num" id="home-day">1</span><span class="ring-unit">日目</span></div>
+          <div class="ring-prog" id="home-prog">0/28日 達成</div>
+        </div>
+      </div>
+    </div>
+    <button class="cta" id="home-cta">今日の体操を記録する</button>
+    <div class="card streak">
+      <div class="badge">&#9733;</div>
+      <p id="home-streak">小さな一歩を、続けるあなたへ。</p>
+    </div>
+    <div class="grid2">
+      <button class="tile" data-nav="learn">
+        <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h7v18H6a2 2 0 01-2-2z"/><path d="M13 3h5a2 2 0 012 2v14a2 2 0 01-2 2h-5"/></svg></span>
+        <span class="tt">学ぶ</span><span class="ts">大切なこと・安全・連絡先</span>
+      </button>
+      <button class="tile" data-nav="videos">
+        <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></span>
+        <span class="tt">体操動画</span><span class="ts">9本のメニュー</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="screen" id="s-cal">
+    <div class="card">
+      <div class="card-title">28日間の道のり</div>
+      <div class="ornament"><span class="dot">&#10022; &#10022; &#10022;</span></div>
+      <p class="muted">スタートからゴールまで、道に沿って一日ずつ進みます。「今ここ」の石をタップして、今日の体操を記録しましょう。お休みした日があっても、続きから再開できます。</p>
+    </div>
+    <div id="steps"></div>
+  </div>
+
+  <div class="screen" id="s-videos">
+    <div class="card">
+      <div class="card-title">体操動画メニュー</div>
+      <div class="ornament"><span class="dot">&#10022; &#10022; &#10022;</span></div>
+      <p class="muted">音楽のリズムに合わせた体操です。タップすると動画が開きます。</p>
+    </div>
+    <div id="videos"></div>
+  </div>
+
+  <div class="screen" id="s-learn">
+    <div class="card">
+      <div class="card-title">なぜ、体操の継続が大切なのか</div>
+      <div class="card-rule"></div>
+      <p class="muted">一歩目が出にくい、字が小さくなる、姿勢が前かがみになる——これらは脳の大脳基底核の働きの変化によって起こります。気合いや努力不足ではなく、神経の仕組みに沿った動かし方を毎日少しずつ重ねることが大切です。まずは1日5分から始めてみましょう。</p>
+    </div>
+    <div class="card">
+      <div class="card-title">運動を続けて得られる6つの変化</div>
+      <div class="card-rule"></div>
+      <div id="evidence"></div>
+      <p class="faint" style="margin-top:15px;">&#8251; 各データは研究文献に基づく一般的な知見です。効果には個人差があります。</p>
+    </div>
+
+    <div class="safety-card">
+      <div class="sc-head">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></span>
+        <span class="sc-title">安全に行うために</span>
+      </div>
+      <p class="muted" style="font-size:14px;">運動を始める前に、必ずお読みください。</p>
+      <div class="safety-list">
+        <div class="sl-item"><span class="sl-dot"></span><span><b>痛みが出たら、すぐに中止</b>してください。我慢して続けないようにしましょう。</span></div>
+        <div class="sl-item"><span class="sl-dot"></span><span><b>めまい・息切れ・気分が悪いとき</b>は、無理をせず休んでください。</span></div>
+        <div class="sl-item"><span class="sl-dot"></span><span><b>転倒に注意</b>しましょう。立って行う体操は、机や手すりなど<b>支えのある場所</b>のそばで行ってください。</span></div>
+        <div class="sl-item"><span class="sl-dot"></span><span>体調がすぐれない日は<b>お休み</b>してかまいません。続きから再開できます。</span></div>
+        <div class="sl-item"><span class="sl-dot"></span><span>運動の内容や強さに不安があるときは、<b>担当のセラピストにご相談</b>ください。</span></div>
+      </div>
+    </div>
+
+    <div class="card contact-card" id="contact-card">
+      <div class="card-title">お問い合わせ・相談先</div>
+      <div class="card-rule"></div>
+      <p class="muted" style="font-size:14px;margin-bottom:6px;">体操や記録のことで困ったときは、こちらにご連絡ください。</p>
+      <div class="cc-row">
+        <span class="cc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 21V12h6v9"/></svg></span>
+        <span class="cc-body">
+          <span class="cc-label">施設・事業所</span>
+          <span class="cc-value">STROKE LAB ニューロリハビリ研究所</span>
+        </span>
+      </div>
+      <div class="cc-row">
+        <span class="cc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.5c.9.3 1.8.6 2.8.7a2 2 0 011.8 2.1z"/></svg></span>
+        <span class="cc-body">
+          <span class="cc-label">電話でのお問い合わせ</span>
+          <a class="cc-value" href="tel:00-0000-0000">00-0000-0000</a>
+        </span>
+        <a class="cc-call" href="tel:00-0000-0000">電話</a>
+      </div>
+      <div class="cc-row">
+        <span class="cc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 00-16 0"/><circle cx="12" cy="8" r="5"/></svg></span>
+        <span class="cc-body">
+          <span class="cc-label">担当者</span>
+          <span class="cc-value">（担当セラピスト名）</span>
+        </span>
+      </div>
+      <p class="faint" style="margin-top:13px;">&#8251; 上記の連絡先は、配布前に施設の情報へ書き換えてご利用ください。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">記録の保存とプライバシー</div>
+      <div class="card-rule"></div>
+      <p class="muted" style="font-size:14px;">記録はお使いの端末の中だけに保存され、外部には送信されません。安心してご利用いただけます。機種変更などに備えて、「振り返り」画面から記録を控えとして書き出すこともできます。</p>
+    </div>
+  </div>
+
+  <div class="screen" id="s-exercises">
+    <div class="card">
+      <div class="card-title">種目ライブラリ</div>
+      <div class="ornament"><span class="dot">&#10022; &#10022; &#10022;</span></div>
+      <p class="muted">体操の種目を確認できます。担当セラピストが処方した種目には印がつきます。</p>
+    </div>
+    <div class="cat-tabs" id="cat-tabs"></div>
+    <div class="ex-list" id="ex-list"></div>
+  </div>
+
+  <div class="screen" id="s-review">
+    <div class="card">
+      <div class="card-title">これまでの振り返り</div>
+      <div class="ornament"><span class="dot">&#10022; &#10022; &#10022;</span></div>
+      <p class="muted">こんな変化はありませんか? 当てはまるものをタップしましょう。</p>
+    </div>
+    <div id="review"></div>
+    <div class="card">
+      <div class="card-title">新しく気づいた変化</div>
+      <div class="card-rule"></div>
+      <textarea id="review-note" rows="3" placeholder="自由にお書きください"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-title">達成記念特典</div>
+      <div class="card-rule"></div>
+      <div class="reward">
+        <div class="rlabel">STROKE LAB</div>
+        <div class="reward-amount"><span class="off-num">2,000</span><span class="off-yen">円OFF</span></div>
+        <p class="reward-text" id="reward-text">28日間を達成すると、この特典が使えるようになります。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">記録のバックアップ</div>
+      <div class="card-rule"></div>
+      <p class="muted">機種変更などに備えて、記録を控えとして保存できます。</p>
+      <div style="display:flex;gap:11px;margin-top:14px;">
+        <button class="btn btn-ghost" id="btn-export" style="flex:1;">書き出す</button>
+        <button class="btn btn-ghost" id="btn-import" style="flex:1;">読み込む</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none;">
+    </div>
+  </div>
+
+</div>
+
+<div class="navbar" id="navbar"></div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="m-title">1日目の記録</h3>
+    <p class="muted">体操をした日を記録します。</p>
+    <div class="mlabel">実施日</div>
+    <div class="daterow">
+      <input type="number" id="m-month" min="1" max="12" placeholder="月" inputmode="numeric">
+      <span class="slash">/</span>
+      <input type="number" id="m-day" min="1" max="31" placeholder="日" inputmode="numeric">
+      <button class="btn-today" id="m-today">今日の日付</button>
+    </div>
+
+    <button type="button" class="detail-toggle" id="m-detail-toggle">
+      <span>詳しく記録する（体操内容・時間・大変さ・メモ）</span>
+      <span class="dt-arrow">▾</span>
+    </button>
+    <div class="detail-body" id="m-detail">
+      <div class="mlabel">トレーニング内容(任意)</div>
+      <input type="text" id="m-content" maxlength="40" placeholder="例: 立位バランス訓練">
+      <button type="button" class="ex-picker" id="m-pick-ex">
+        <span id="m-pick-label">種目から選ぶ(処方されたものや一覧から)</span>
+        <span class="pick-arrow">&#9656;</span>
+      </button>
+      <div class="ex-selected" id="m-selected-chips"></div>
+
+      <div class="mlabel">時間(任意)</div>
+      <div class="timerow">
+        <input type="number" id="m-time" min="0" max="180" placeholder="分" inputmode="numeric">
+        <span class="timeunit">分間</span>
+      </div>
+
+      <div class="mlabel">大変さ(任意)</div>
+      <div class="rating" id="m-rating">
+        <button type="button" class="ratebtn" data-val="1"><span class="rn">1</span><span class="rl">簡単</span></button>
+        <button type="button" class="ratebtn" data-val="2"><span class="rn">2</span><span class="rl">やや簡単</span></button>
+        <button type="button" class="ratebtn" data-val="3"><span class="rn">3</span><span class="rl">ふつう</span></button>
+        <button type="button" class="ratebtn" data-val="4"><span class="rn">4</span><span class="rl">やや大変</span></button>
+        <button type="button" class="ratebtn" data-val="5"><span class="rn">5</span><span class="rl">大変</span></button>
+      </div>
+
+      <div class="mlabel">体調や気づき(任意)</div>
+      <textarea id="m-note" rows="2" maxlength="100" placeholder="例: 体が軽かった"></textarea>
+      <div class="charcount" id="m-count">0 / 100</div>
+    </div>
+    <div style="display:flex;gap:11px;margin-top:20px;">
+      <button class="btn btn-ghost" id="m-cancel" style="flex:1;">とじる</button>
+      <button class="btn btn-primary" id="m-save" style="flex:2;">記録する</button>
+    </div>
+    <button class="btn-clear" id="m-clear">この日の記録を消す</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="exd-bg">
+  <div class="ex-detail" id="exd-box">
+    <div class="exd-head">
+      <div class="exd-cat" id="exd-cat"></div>
+      <div class="exd-name" id="exd-name"></div>
+    </div>
+    <div class="exd-body">
+      <div class="exd-section">
+        <div class="exd-label">方法</div>
+        <div class="exd-text" id="exd-summary"></div>
+      </div>
+      <div class="exd-section">
+        <div class="exd-label">身体の使い方・コツ</div>
+        <div class="exd-tip" id="exd-tip"></div>
+      </div>
+    </div>
+    <div class="exd-actions">
+      <button class="btn btn-ghost" id="exd-close" style="flex:1;">とじる</button>
+      <button class="btn btn-rx" id="exd-rx">処方する</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg picker-bg" id="picker-bg">
+  <div class="picker-sheet">
+    <div class="ps-head">
+      <div class="ps-title">種目を選ぶ</div>
+      <input type="text" class="ps-search" id="ps-search" placeholder="種目名で検索">
+    </div>
+    <div class="ps-body" id="ps-body"></div>
+    <div class="ps-foot">
+      <button class="btn btn-ghost" id="ps-cancel" style="flex:1;">キャンセル</button>
+      <button class="btn btn-primary" id="ps-done" style="flex:2;">この内容で決定</button>
+    </div>
+  </div>
+</div>
+
+<div class="celebrate" id="celebrate">
+  <div class="cbox">
+    <div class="ccrown"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4 4 5-7 5 7 4-4v9H3z"/></svg></div>
+    <h4 id="celebrate-title">STEP1 クリア!</h4>
+    <p id="celebrate-text">よく頑張りました。この調子で続けましょう。</p>
+    <button class="cbtn" id="celebrate-close">続ける</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="onboard" id="onboard">
+  <div class="ob-track" id="ob-track">
+
+    <div class="ob-slide">
+      <div class="ob-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4v9H3z"/></svg></div>
+      <div class="ob-step">はじめに　1 / 3</div>
+      <div class="ob-title">運動習慣ブックへ<br>ようこそ</div>
+      <p class="ob-text">毎日の体操を、<b>28日間の道のり</b>として記録していくアプリです。スタートからゴールまで、一日ずつ進んでいきましょう。</p>
+    </div>
+
+    <div class="ob-slide">
+      <div class="ob-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 18h6"/><path d="M12 7v5"/><path d="M9.5 9.5L12 7l2.5 2.5"/></svg></div>
+      <div class="ob-step">はじめに　2 / 3</div>
+      <div class="ob-title">ホーム画面に<br>追加してください</div>
+      <p class="ob-text">記録を確実に続けるために、最初に<b>ホーム画面へ追加</b>しましょう。次回からはそのアイコンを押すだけで開けます。</p>
+      <div class="ob-add-steps">
+        <div class="ob-add-row"><span class="obn">1</span><span>画面下（または上）の<b>共有ボタン</b>を押します。</span></div>
+        <div class="ob-add-row"><span class="obn">2</span><span>メニューから<b>「ホーム画面に追加」</b>を選びます。</span></div>
+        <div class="ob-add-row"><span class="obn">3</span><span>追加された<b>アイコン</b>から、次回以降開いてください。</span></div>
+      </div>
+    </div>
+
+    <div class="ob-slide">
+      <div class="ob-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+      <div class="ob-step">はじめに　3 / 3</div>
+      <div class="ob-title">続きから<br>再開できます</div>
+      <p class="ob-text">記録はこの端末に保存されます。お休みした日があっても大丈夫。次に開いたとき、<b>続きの日から</b>再開できます。<br><br>運動の前に「学ぶ」の<b>安全のための注意</b>も、ぜひお読みください。</p>
+    </div>
+
+  </div>
+  <div class="ob-foot">
+    <div class="ob-dots" id="ob-dots">
+      <span class="ob-dot on"></span><span class="ob-dot"></span><span class="ob-dot"></span>
+    </div>
+    <div class="ob-btns">
+      <button class="ob-skip" id="ob-skip">スキップ</button>
+      <button class="ob-next" id="ob-next">次へ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STEPS=[
+    {n:1,days:[1,2,3,4,5,6,7],label:"最初の7日間",banner:"最初の7日間、よく頑張りました"},
+    {n:2,days:[8,9,10,11,12,13,14],label:"半分達成",banner:"半分達成。折り返し地点です"},
+    {n:3,days:[15,16,17,18,19,20,21],label:"ラストスパート",banner:"ラストスパート、あと少しです"},
+    {n:4,days:[22,23,24,25,26,27,28],label:"目標達成",banner:""}
+  ];
+  var VIDEOS=[
+    {no:1,name:"立位バランス訓練",eff:"バランス向上・転倒予防",url:""},
+    {no:2,name:"筋力トレーニング",eff:"下肢・体幹筋力の維持向上",url:""},
+    {no:3,name:"全身ストレッチ",eff:"関節可動域・姿勢の改善",url:""},
+    {no:4,name:"起き上がり動作",eff:"離床動作のスムーズ化",url:""},
+    {no:5,name:"歩行トレーニング",eff:"すくみ足・歩幅の改善",url:""},
+    {no:6,name:"顔面・嚥下体操",eff:"構音・嚥下機能の改善",url:""},
+    {no:7,name:"総合トレーニング",eff:"日常生活動作の改善",url:""},
+    {no:8,name:"上肢の体操(ボール)",eff:"肩・背中の柔軟性向上",url:""},
+    {no:9,name:"下肢の体操(ボール)",eff:"股関節の柔軟性向上",url:""}
+  ];
+  var EXERCISES=[
+    {id:"bal-1",cat:"balance",catLabel:"バランス",num:1,name:"前方ステップ",summary:"両手を挙げながら一歩前へ足を出し、戻す。左右交互に。",tip:"固縮の影響により股関節が後方に引けやすいため、臍を前に突き出すように意識しましょう。"},
+    {id:"bal-2",cat:"balance",catLabel:"バランス",num:2,name:"後方ステップ",summary:"両手を大きく広げ挙げながら後方へ一歩足を出し、つま先から接地して踵まで体重を乗せる。",tip:"ステップした足はつま先から接地し、踵がしっかり着くまで体重を乗せます。両手は胸が開くように広げます。"},
+    {id:"bal-3",cat:"balance",catLabel:"バランス",num:3,name:"側方ステップ",summary:"両手を斜めに広げながら足を横へ出し、体重を乗せて伸び上がる。左右交互に。",tip:"肩関節の屈曲・外転、肩甲骨の上方回旋が重要です。制限がある場合は無理のない範囲で。"},
+    {id:"bal-4",cat:"balance",catLabel:"バランス",num:4,name:"複合ステップ",summary:"両手を挙げて前へ→横へ円を描いて出す→前に戻す→最初の位置へ。左右交互。",tip:"骨盤の安定性が重要。骨盤が傾いたり体幹が過度に側屈しないよう、体幹深層筋を意識します。"},
+    {id:"str-1",cat:"strength",catLabel:"筋力",num:1,name:"つま先立ち",summary:"両側の踵を床から垂直に挙げ、同時に片手を上方へ伸ばす。2秒保持してゆっくり戻す。",tip:"動作が遅く片側症状が進んでいると、踵を全可動域・対称に持ち上げるのが難しくなります。ゆっくり正確に。"},
+    {id:"str-2",cat:"strength",catLabel:"筋力",num:2,name:"両足スクワット",summary:"肩関節90°挙上の姿勢から、股関節を曲げ臀部を後ろに引きながら膝を曲げ、立ち上がる。",tip:"両上肢を水平に保ち、脊柱の屈曲・側屈や股関節・膝関節のタイミングを確認します。"},
+    {id:"str-3",cat:"strength",catLabel:"筋力",num:3,name:"レッグカール",summary:"股関節は伸展位を維持したまま膝を曲げ、踵を臀部に近づける。ゆっくり戻す。",tip:"姿勢異常による脊柱や股関節の屈曲に注意。膝を軽く曲げ伸ばす小さな動作で無動症状を緩和します。"},
+    {id:"str-4",cat:"strength",catLabel:"筋力",num:4,name:"肩甲骨・背筋トレーニング",summary:"ペットボトルを持ち肘90°→天井へ伸ばす→肩の高さまで戻す。背筋運動も組み合わせる。",tip:"姿勢制御の問題で体幹が前方に崩れやすい。体幹を安定させてから手を伸ばす範囲を広げます。"},
+    {id:"str-5",cat:"strength",catLabel:"筋力",num:5,name:"上肢前方リーチ",summary:"ペットボトルを持ち胸を張って肘を後方に引く→両手を正面に水平に伸ばす→戻す。",tip:"姿勢制御の問題により体幹が前方に崩れやすい。まず体幹を安定させて段階的に範囲を広げます。"},
+    {id:"str-6",cat:"strength",catLabel:"筋力",num:6,name:"回旋スクワット",summary:"両手を上に挙げ、体幹を左へ回旋させながら膝を曲げ肘を下げる。正面に戻り左右交互。",tip:"筋固縮や姿勢異常で脊柱の柔軟性が低下しやすい。胸のあたりからゆっくり回しましょう。"},
+    {id:"flx-1",cat:"flex",catLabel:"柔軟",num:1,name:"腹式呼吸",summary:"仰向けで両手を腹部に置き、鼻からゆっくり吸って腹部を膨らませ、口から吐いてへこませる。",tip:"リズムが大切。1回の呼吸に時間をかけ、吸う時間より吐く時間を長めに。"},
+    {id:"flx-2",cat:"flex",catLabel:"柔軟",num:2,name:"肩関節運動",summary:"仰向けで首の下にタオル、肘90°。両手をゆっくり頭上に伸ばし5秒キープ。",tip:"固縮や姿勢異常で肩関節の可動域が狭くなり痛みを引き起こす可能性。肩甲骨を意識して。"},
+    {id:"flx-3a",cat:"flex",catLabel:"柔軟",num:3,name:"殿筋・腸腰筋ストレッチ",summary:"仰向けで片方の股関節を屈曲し、両手で大腿部を支える。反対の足は床から離さない。",tip:"腰が反らないよう注意しながら、ゆっくりと戻ります。"},
+    {id:"flx-3b",cat:"flex",catLabel:"柔軟",num:3,name:"内転筋ストレッチ",summary:"仰向けで両膝を曲げ、足首と膝の内側をくっつける。かかとを支点に両膝を外側に開く。",tip:"ゆっくりと両膝を中央に戻し、開始姿勢に戻ります。"},
+    {id:"flx-3c",cat:"flex",catLabel:"柔軟",num:3,name:"腰椎回旋運動",summary:"仰向けで両腕を肩の高さに広げ、右足を持ち上げて左側の足を越えて床に近づける。",tip:"肩や腕が床から浮かないように意識します。"},
+    {id:"flx-4a",cat:"flex",catLabel:"柔軟",num:4,name:"股関節外旋運動",summary:"横向きで膝と股関節を軽く曲げ、足を合わせたまま上側の脚を外旋で持ち上げて保持。",tip:"反対側でも同様に行います。"},
+    {id:"flx-4b",cat:"flex",catLabel:"柔軟",num:4,name:"胸椎回旋運動",summary:"横向きで膝を曲げ、肩90°で両手を重ねる。右手を大きな弧を描いて開き、上半身を回旋。",tip:"反対側でも同様に行います。"},
+    {id:"flx-4c",cat:"flex",catLabel:"柔軟",num:4,name:"脊柱伸展運動",summary:"うつ伏せで肘90°、前腕を床に固定。頭部を持ち上げながら上体を床から浮かせる。",tip:"体幹が最も反った位置で数秒保持し、ゆっくり戻ります。"},
+    {id:"flx-4d",cat:"flex",catLabel:"柔軟",num:4,name:"股関節伸展+腰椎回旋運動",summary:"うつ伏せから右足を軽く持ち上げ、股関節を伸展しながら左足を越えるように回旋。",tip:"最大限の位置で数秒静止し、ゆっくり元に戻します。"},
+    {id:"qd-1",cat:"quad",catLabel:"四つ這い",num:1,name:"脊柱屈伸運動",summary:"四つ這いで息を吐きながら背中を丸める→息を吸いながら背中を反らせる。",tip:"特に胸椎の柔軟性を意識。胸椎は屈曲を得意とする部分です。"},
+    {id:"qd-2",cat:"quad",catLabel:"四つ這い",num:2,name:"全身屈伸運動",summary:"四つ這いから臀部を踵に近づける→戻して両手に体重をかけ前方へ重心移動。",tip:"骨盤を後傾させすぎず、背中の自然なカーブを保ちます。"},
+    {id:"qd-3",cat:"quad",catLabel:"四つ這い",num:3,name:"骨盤側方バランス",summary:"四つ這いで上半身を固定したまま、臀部をゆっくり右側に傾けて2〜3秒保持。左も同様。",tip:"腰椎の回旋を避け、側屈を意識して行います。"},
+    {id:"qd-4",cat:"quad",catLabel:"四つ這い",num:4,name:"リーチバランス",summary:"四つ這いから右手を前方に伸ばし肩の高さまで挙げる。目線は指先。左手も同様。",tip:"肩甲骨から動くことを意識し、肩がすくまないように。"},
+    {id:"qd-5",cat:"quad",catLabel:"四つ這い",num:5,name:"キッキングバランス",summary:"四つ這いで腹筋を引き込み、右足を遠くに伸ばすように股関節と膝を伸展。左も同様。",tip:"つま先を遠くに伸ばし、できるだけ長く伸びる感覚を意識します。"},
+    {id:"qd-6",cat:"quad",catLabel:"四つ這い",num:6,name:"膝立ちバランス",summary:"四つ這い→正座→膝立ち(両手頭上)→正座→四つ這いと連続して行う。",tip:"腕と股関節を同時に伸ばし、全身を一つの動きとして連動させます。"},
+    {id:"wlk-1",cat:"walk",catLabel:"歩行",num:1,name:"腕振り運動",summary:"両肘90°、手は胸の高さ。前方は手が頭の高さまで、後方は肘が体幹より後ろまで。",tip:"肩がすくまないように肩甲骨を引き下げ、後方では肩甲骨を内側に引き寄せます。"},
+    {id:"wlk-2",cat:"walk",catLabel:"歩行",num:2,name:"足上げ運動",summary:"リズムよく交互に大腿部を上げる。膝は臍の高さ、足関節は背屈してつま先を上げる。",tip:"頭頂部を天井に引き上げる感覚で背骨をまっすぐ保ち、骨盤の過度な前傾・後傾を防ぎます。"},
+    {id:"wlk-3",cat:"walk",catLabel:"歩行",num:3,name:"360°ターン",summary:"足踏みと腕振りをリズムよく行いながら、右方向へ360°回転。次に左方向へ。",tip:"目線→上半身→下半身の順序を守ることで認知負担を減らし、安定した動作に。"},
+    {id:"wlk-4",cat:"walk",catLabel:"歩行",num:4,name:"十字ステップ",summary:"床に十字のテープを準備。右足→右後→左後→元の位置と4方向のボックスを移動。",tip:"テンポよくできるようになったら視線を上げ、視覚に頼らず行ってみましょう。"},
+    {id:"wlk-5",cat:"walk",catLabel:"歩行",num:5,name:"ウォーキング&ターン",summary:"腕を振り足を高く上げ前進→左へ180°方向転換→前進→右へ180°方向転換。",tip:"すくみ足が出やすい場合、お気に入りの音楽に合わせてリズムを取り入れましょう。"},
+    {id:"wlk-6",cat:"walk",catLabel:"歩行",num:6,name:"運動+認知",summary:"足踏みしながら、しりとり・ベスト3ゲーム・連想ゲームなどの認知課題に取り組む。",tip:"認知課題の難易度を無理のないレベルに設定し、運動を中断せず行える負荷を選びます。"},
+    {id:"fac-1",cat:"face",catLabel:"嚥下・顔面",num:1,name:"顔面筋マッサージ",summary:"おでこ・頬・唇・頸を、左右同時に外側に向かって円を描くようにマッサージ。",tip:"1秒に1〜2回のゆっくりリズムで、左右対称に同じ時間・回数を行います。"},
+    {id:"fac-2",cat:"face",catLabel:"嚥下・顔面",num:2,name:"眼球トレーニング",summary:"両目を大きく開け閉じる→首を動かさず目だけを左右→上下に動かす。",tip:"周囲の刺激を減らし、指やペンなど固定点を用いて方向をわかりやすくします。"},
+    {id:"fac-3",cat:"face",catLabel:"嚥下・顔面",num:3,name:"口角トレーニング",summary:"あ・い・う・んの口の形を作る。歯を見せて笑顔→唇を突き出す。頬を膨らます→すぼめる。",tip:"鏡で動きを確認し、頬に手を添えて視覚と触覚のフィードバックを活用します。"},
+    {id:"fac-4",cat:"face",catLabel:"嚥下・顔面",num:4,name:"舌トレーニング",summary:"舌を前方へ突き出す→舌で左右の頬の内側を押す→口を開け舌先を上下の歯裏に当てる。",tip:"むせや咳が出たら一旦中止。唾液分泌を促進し、口腔を潤して飲み込みを助けます。"},
+    {id:"fac-5",cat:"face",catLabel:"嚥下・顔面",num:5,name:"表情トレーニング",summary:"喜び「やったー」/怒り「ちくしょう」/驚き「わおっ」/悲しみ「つらい」の表情と声。",tip:"感情を表す言葉や音声を一緒に出すことで、表情筋の動きが自然に大きくなります。"},
+    {id:"fac-6",cat:"face",catLabel:"嚥下・顔面",num:6,name:"頭頚部ストレッチ",summary:"上向き→右に傾ける→顎を引いて下向き→左に傾ける→左右に回旋。",tip:"深い呼吸を意識し、動作と呼吸を連動させることで筋肉を効率的に伸ばせます。"},
+    {id:"pos-1",cat:"posture",catLabel:"姿勢変換",num:1,name:"回旋トレーニング",summary:"仰向けで両膝を立てて腕を広げる→両膝をゆっくり片側に倒して床に近づける→戻す。",tip:"肩は床に触れている感覚を持ちつつ、膝を倒す際に腰や骨盤が連動するように。"},
+    {id:"pos-2",cat:"posture",catLabel:"姿勢変換",num:2,name:"寝返り",summary:"仰向け→両膝を右に倒し、膝→骨盤→肩の順で寝返り半腹臥位へ→逆の順で戻る。",tip:"体の重心がどこに位置しているかを意識します。"},
+    {id:"pos-3",cat:"posture",catLabel:"姿勢変換",num:3,name:"寝返りから四つ這い",summary:"仰向けから寝返り→勢いを止めず四つ這いへ→肘をつき臀部を下ろして仰向けに戻る。",tip:"膝→骨盤→肩の順に動く流れを意識し、次に動く部分を予測します。"},
+    {id:"pos-4",cat:"posture",catLabel:"姿勢変換",num:4,name:"四つ這いから立ち上がり",summary:"四つ這い→右足底→左足底→立ち上がる→膝を曲げて手をつく→左膝→右膝で四つ這い。",tip:"目線を床から前方にゆっくり移すことで、バランス感覚を高めます。"},
+    {id:"pos-5",cat:"posture",catLabel:"姿勢変換",num:5,name:"ステップ",summary:"前方・後方・側方へ一歩ずつステップし、必ず真ん中の位置に戻る。",tip:"ステップ後は必ず真ん中に戻ることを徹底し、両足に均等に体重をかける感覚を養います。"},
+    {id:"pos-6",cat:"posture",catLabel:"姿勢変換",num:6,name:"足踏みと方向転換",summary:"足踏みから歩き出し、10歩ごとに左回り→右回りで方向転換。",tip:"床のタイルやフローリングのラインを目印に、その上に足を置くよう意識すると安定します。"},
+    {id:"pnu-1",cat:"peanut",catLabel:"ピーナッツボール",num:1,name:"骨盤前後傾/側方傾斜/回旋(準備運動)",summary:"ピーナッツボールに座り、骨盤を前後・側方・時計回り/反時計回りに動かす。",tip:"両手を腰に、肩や首はリラックス。坐骨に体重を移して脇腹を伸ばします。"},
+    {id:"pnu-2",cat:"peanut",catLabel:"ピーナッツボール",num:2,name:"上肢挙上",summary:"座って両手を胸の前で組み、頭上へ伸ばして背すじを伸ばし、ゆっくり下ろす。",tip:"足裏を床につけて姿勢を安定させます。"},
+    {id:"pnu-3",cat:"peanut",catLabel:"ピーナッツボール",num:3,name:"体幹側屈",summary:"両腕を頭上へ伸ばし、右側へ傾けて左脇腹を伸ばす→左側も同様に交互に。",tip:"ゆっくり呼吸を合わせて行います。"},
+    {id:"pnu-4",cat:"peanut",catLabel:"ピーナッツボール",num:4,name:"体幹前屈・回旋",summary:"前屈→起こして両手を広げ胸を開く。視線を右へ向け身体を捻る→反対側も。",tip:"姿勢を安定させてから動作を始めます。"},
+    {id:"pnu-5",cat:"peanut",catLabel:"ピーナッツボール",num:5,name:"上肢の運動",summary:"両腕を交互に前方・上方・斜め・側方へ伸ばす。腕振りも交互に。",tip:"肩関節の屈曲・外転、肩甲骨の上方回旋が大きく関与する動きです。リズムに合わせて。"},
+    {id:"pnu-6",cat:"peanut",catLabel:"ピーナッツボール",num:6,name:"下肢の運動(足踏み・膝伸ばし・ステップ)",summary:"座位で足踏み→膝伸ばし→左右のステップ→前後のステップ。リズムに合わせて。",tip:"うまく座れない場合はエアクッションから。小さい動きからゆっくり始めましょう。"}
+  ];
+  var CATEGORIES=[
+    {id:"balance",label:"バランス"},
+    {id:"strength",label:"筋力"},
+    {id:"flex",label:"柔軟"},
+    {id:"quad",label:"四つ這い"},
+    {id:"walk",label:"歩行"},
+    {id:"face",label:"嚥下・顔面"},
+    {id:"posture",label:"姿勢変換"},
+    {id:"peanut",label:"ピーナッツボール"}
+  ];
+
+  var EVIDENCE=[
+    {n:"1",t:"脳の活性化",d:"週3回以上の有酸素運動で、運動機能低下が緩やかに。"},
+    {n:"2",t:"転倒予防",d:"バランス練習の継続で、転倒のリスクが下がる。"},
+    {n:"3",t:"姿勢の矯正",d:"リハビリの継続で、体幹の可動域が改善。"},
+    {n:"4",t:"痛みの解消",d:"リハビリの継続で、痛みが軽減する傾向。"},
+    {n:"5",t:"発声と嚥下",d:"声の大きさが向上し、飲み込みも改善。"},
+    {n:"6",t:"気分の改善",d:"継続的な運動で、睡眠の質と気分が改善。"}
+  ];
+  var REVIEW=[
+    {cat:"身体の動き",items:["一歩がスムーズ","立ち上がりが楽","こわばりが減った","歩幅が広がった"]},
+    {cat:"生活の変化",items:["身支度が早くなった","外出が増えた","ぐっすり快眠","散歩が楽しい"]},
+    {cat:"心の変化",items:["自分に自信がついた","運動が楽しみに","やり遂げた達成感","次も挑戦したい"]}
+  ];
+  var ICON={
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
+    crown:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4 4 5-7 5 7 4-4v9H3z"/></svg>',
+    play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+    flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 3 2 3H5"/></svg>',
+    trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M9 19h6M10 15.5V19M14 15.5V19"/></svg>',
+    /* 現在地キャラクター：歩く人をかたどった円形アバター */
+    avatar:'<svg viewBox="0 0 54 54" xmlns="http://www.w3.org/2000/svg"><circle cx="27" cy="27" r="25" fill="#1f3157" stroke="#c79a3c" stroke-width="3"/><circle cx="27" cy="19" r="6.4" fill="#f3efe4"/><path d="M19 41c0-5.5 3.6-9.5 8-9.5s8 4 8 9.5z" fill="#f3efe4"/><path d="M27 25.5c2.6 0 4.3 1.2 5.2 2.8" fill="none" stroke="#c79a3c" stroke-width="2.4" stroke-linecap="round"/></svg>'
+  };
+  var NAV=[
+    {id:"home",label:"ホーム",icon:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'},
+    {id:"cal",label:"記録",icon:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'},
+    {id:"exercises",label:"種目",icon:'<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/>'},
+    {id:"videos",label:"動画",icon:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>'},
+    {id:"review",label:"振り返り",icon:'<path d="M9 11l3 3 8-8"/><path d="M21 12a9 9 0 11-6.2-8.5"/>'}
+  ];
+
+  var KEY="strolab_v1";
+  var PREF="strolab_pref";
+  var state={records:{},reviewChecks:{},reviewNote:"",prescribed:[]};
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw){
+        var p=JSON.parse(raw);
+        if(p&&typeof p==="object"){
+          state.records=p.records||{};
+          state.reviewChecks=p.reviewChecks||{};
+          state.reviewNote=p.reviewNote||"";
+          state.prescribed=Array.isArray(p.prescribed)?p.prescribed:[];
+        }
+      }
+    }catch(e){}
+  }
+  function save(){
+    try{ localStorage.setItem(KEY,JSON.stringify(state)); }
+    catch(e){ toast("保存できませんでした"); }
+  }
+
+  function $(id){return document.getElementById(id);}
+  function doneCount(){return Object.keys(state.records).length;}
+  function nextDay(){
+    for(var i=1;i<=28;i++){ if(!state.records[i]) return i; }
+    return 28;
+  }
+  var toastTimer;
+  function toast(msg){
+    var t=$("toast");t.textContent=msg;t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){t.classList.remove("show");},2400);
+  }
+
+  /* ---- 文字サイズ切り替え ---- */
+  function loadPref(){
+    try{
+      if(localStorage.getItem(PREF)==="large"){
+        document.body.classList.add("fs-large");
+      }
+    }catch(e){}
+  }
+  $("fontbtn").onclick=function(){
+    var big=document.body.classList.toggle("fs-large");
+    try{ localStorage.setItem(PREF,big?"large":"normal"); }catch(e){}
+    toast(big?"文字を大きくしました":"文字を標準にもどしました");
+  };
+
+  function isTodayRecorded(){
+    var t=new Date();var m=t.getMonth()+1;var d=t.getDate();
+    for(var k in state.records){
+      if(!state.records.hasOwnProperty(k)) continue;
+      var r=state.records[k];
+      if(r&&r.month==m&&r.day==d) return parseInt(k,10);
+    }
+    return 0;
+  }
+  function renderHome(){
+    var c=doneCount();
+    $("home-day").textContent=nextDay();
+    $("home-ring").style.strokeDashoffset=351.86*(1-c/28);
+    $("home-prog").textContent=c+"/28日 達成";
+    var cta=$("home-cta");
+    if(isTodayRecorded()){
+      cta.textContent="今日は記録済みです ✓";
+      cta.classList.add("cta-done");
+    }else{
+      cta.textContent="今日の体操を記録する";
+      cta.classList.remove("cta-done");
+    }
+    var s=$("home-streak");
+    if(c===0) s.textContent="小さな一歩を、続けるあなたへ。";
+    else if(c>=28) s.textContent="28日間やり遂げました。おめでとうございます。";
+    else if(c>=21) s.textContent="ラストスパート。目標まであと"+(28-c)+"日です。";
+    else if(c>=14) s.textContent="半分を超えました。この調子で続けましょう。";
+    else if(c>=7) s.textContent="最初の7日間、よく頑張りました。";
+    else s.textContent="順調です。今日も続けていきましょう。";
+    renderHomeExtras();
+  }
+
+  /* ============================================================
+     初回ガイド / リマインダー / ホーム画面追加バナー
+     ============================================================ */
+  var FLAGKEY="strolab_flags";
+  var flags={onboarded:false,pinHidden:false};
+  function loadFlags(){
+    try{
+      var raw=localStorage.getItem(FLAGKEY);
+      if(raw){
+        var p=JSON.parse(raw);
+        if(p&&typeof p==="object"){
+          flags.onboarded=!!p.onboarded;
+          flags.pinHidden=!!p.pinHidden;
+        }
+      }
+    }catch(e){}
+  }
+  function saveFlags(){
+    try{ localStorage.setItem(FLAGKEY,JSON.stringify(flags)); }catch(e){}
+  }
+
+  /* ---- 初回ガイド（オンボーディング） ---- */
+  var obIndex=0;
+  var OB_TOTAL=3;
+  function showOnboard(){
+    obIndex=0;
+    $("onboard").classList.add("show");
+    updateObUI();
+  }
+  function updateObUI(){
+    var dots=$("ob-dots").children;
+    for(var i=0;i<dots.length;i++){
+      dots[i].className="ob-dot"+(i===obIndex?" on":"");
+    }
+    $("ob-next").textContent=(obIndex>=OB_TOTAL-1)?"はじめる":"次へ";
+    $("ob-skip").style.visibility=(obIndex>=OB_TOTAL-1)?"hidden":"visible";
+  }
+  function gotoObSlide(i){
+    obIndex=Math.max(0,Math.min(OB_TOTAL-1,i));
+    var track=$("ob-track");
+    var left=track.clientWidth*obIndex;
+    try{
+      track.scrollTo({left:left,behavior:"smooth"});
+    }catch(e){
+      track.scrollLeft=left;   /* 古いブラウザ向けのフォールバック */
+    }
+    updateObUI();
+  }
+  function finishOnboard(){
+    $("onboard").classList.remove("show");
+    flags.onboarded=true;
+    saveFlags();
+  }
+  $("ob-next").onclick=function(){
+    if(obIndex>=OB_TOTAL-1) finishOnboard();
+    else gotoObSlide(obIndex+1);
+  };
+  $("ob-skip").onclick=finishOnboard;
+  /* スワイプで動かしたときもドットを同期 */
+  $("ob-track").addEventListener("scroll",function(){
+    var w=this.clientWidth;
+    if(w>0){
+      var i=Math.round(this.scrollLeft/w);
+      if(i!==obIndex){ obIndex=i; updateObUI(); }
+    }
+  });
+
+  /* ---- 「ホーム画面に追加」バナー（ホーム画面上部） ---- */
+  function renderPinBanner(){
+    var box=$("home-pin");box.innerHTML="";
+    /* すでに閉じた人・PWAとして起動中の人には出さない */
+    var standalone=false;
+    try{
+      standalone=window.matchMedia("(display-mode: standalone)").matches
+        || window.navigator.standalone===true;
+    }catch(e){}
+    if(flags.pinHidden||standalone) return;
+    var b=document.createElement("div");
+    b.className="pin-banner";
+    b.innerHTML=
+      '<span class="pin-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 18h6"/><path d="M12 13V7"/><path d="M9.5 9.5L12 7l2.5 2.5"/></svg></span>'+
+      '<span class="pin-txt">'+
+        '<span class="pin-t">ホーム画面に追加すると便利です</span>'+
+        '<span class="pin-s">次回からアイコンを押すだけで開けます</span>'+
+      '</span>'+
+      '<button class="pin-how" id="pin-how">手順</button>'+
+      '<button class="pin-x" id="pin-x" aria-label="閉じる">&times;</button>';
+    box.appendChild(b);
+    $("pin-how").onclick=function(){ showOnboard(); gotoObSlide(1); };
+    $("pin-x").onclick=function(){
+      flags.pinHidden=true;saveFlags();renderPinBanner();
+    };
+  }
+
+  /* ---- リマインダー（前回の記録からの経過日数） ---- */
+  function lastRecordDate(){
+    /* 記録済みの中で最も新しい日付を Date で返す（なければ null） */
+    var best=null;var y=new Date().getFullYear();
+    for(var k in state.records){
+      if(!state.records.hasOwnProperty(k)) continue;
+      var r=state.records[k];
+      if(!r||!r.month||!r.day) continue;
+      var d=new Date(y,r.month-1,r.day);
+      /* 未来日付になる場合は前年とみなす（年末年始対策） */
+      if(d>new Date()) d=new Date(y-1,r.month-1,r.day);
+      if(!best||d>best) best=d;
+    }
+    return best;
+  }
+  function daysSince(date){
+    var a=new Date();a.setHours(0,0,0,0);
+    var b=new Date(date);b.setHours(0,0,0,0);
+    return Math.round((a-b)/86400000);
+  }
+  function renderReminder(){
+    var box=$("home-reminder");box.innerHTML="";
+    var c=doneCount();
+    if(c===0||c>=28) return;            /* 未開始・達成済みには出さない */
+    var last=lastRecordDate();
+    if(!last) return;
+    var gap=daysSince(last);
+    if(gap<=0) return;                  /* 今日すでに記録済み */
+    var msg;
+    if(gap===1){
+      msg="<b>昨日はお疲れさまでした。</b>今日も続けていきましょう。";
+    }else if(gap<=3){
+      msg="前回の記録から<b>"+gap+"日</b>がたちました。今日からまた再開できます。";
+    }else{
+      msg="少し間が空きましたが大丈夫。<b>続きの日から</b>ゆっくり再開しましょう。";
+    }
+    var el=document.createElement("div");
+    el.className="remind";
+    el.innerHTML=
+      '<span class="rm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M5 3L2 6M19 3l3 3"/></svg></span>'+
+      '<span class="rm-txt">'+msg+'</span>';
+    box.appendChild(el);
+  }
+  function renderHomeExtras(){
+    renderReminder();
+    renderPinBanner();
+  }
+
+  /* ===== すごろく型「道のり」レイアウト ===== */
+  /* STEPがロック中か（前のSTEPを1日も達成していないと先STEPは閉じる） */
+  function stepIsLocked(st){
+    if(st.n===1) return false;
+    var prev=STEPS[st.n-2];
+    /* 前STEPに1日でも達成があれば、このSTEPも開く（厳しすぎない設計） */
+    return !prev.days.some(function(d){return state.records[d];});
+  }
+  /* 日付の石が操作可能か：STEPがロックされていなければタップ可
+     （前のSTEPに1日でも記録があれば次STEPは開くので、
+       過去のやり残しも自由に埋められる設計） */
+
+  function renderSteps(justDay){
+    var box=$("steps");box.innerHTML="";
+    var journey=document.createElement("div");
+    journey.className="journey";
+
+    /* スタート旗 */
+    var start=document.createElement("div");
+    start.className="jmark";
+    start.innerHTML='<div class="jflag">'+ICON.flag+'</div>'+
+      '<div class="jmark-label">スタート</div>'+
+      '<div class="jmark-sub">ここから28日間の旅がはじまります</div>';
+    journey.appendChild(start);
+
+    var curDay=nextDay();
+    var allDoneCount=doneCount();
+
+    STEPS.forEach(function(st){
+      var locked=stepIsLocked(st);
+      var allDone=st.days.every(function(d){return state.records[d];});
+      var doneInStep=st.days.filter(function(d){return state.records[d];}).length;
+
+      var stepEl=document.createElement("div");
+      stepEl.className="jstep";
+      stepEl.setAttribute("data-step",st.n);
+
+      /* --- 関所（ゲート）ヘッダー --- */
+      var gate=document.createElement("div");
+      gate.className="gate"+(allDone?" cleared":"")+(locked?" locked":"");
+      var badgeInner=locked?ICON.lock:(allDone?ICON.crown:("STEP"+st.n));
+      var statusText=locked?"これから":(allDone?"クリア":"挑戦中");
+      gate.innerHTML=
+        '<div class="gate-badge">'+badgeInner+'</div>'+
+        '<div class="gate-text">'+
+          '<div class="gate-name">STEP '+st.n+'</div>'+
+          '<div class="gate-sub">'+st.label+'</div>'+
+        '</div>'+
+        '<div class="gate-status">'+statusText+'</div>';
+      stepEl.appendChild(gate);
+
+      /* --- 道（パス）と日付の石 --- */
+      var path=document.createElement("div");
+      path.className="jpath"+(locked?" locked":"");
+      path.setAttribute("data-step",st.n);
+
+      /* 進捗の金ライン（達成した割合だけ塗る） */
+      var fill=document.createElement("div");
+      fill.className="jfill";
+      var fillPct=st.days.length>0?(doneInStep/st.days.length*100):0;
+      fill.style.height=fillPct+"%";
+      path.appendChild(fill);
+
+      /* 光が走る演出用のスパーク */
+      var spark=document.createElement("div");
+      spark.className="jspark";
+      path.appendChild(spark);
+
+      st.days.forEach(function(d,idx){
+        var node=document.createElement("div");
+        node.className="jnode "+(idx%2===0?"left":"right");
+
+        var stone=document.createElement("button");
+        var r=state.records[d];
+        var isCurrent=(d===curDay && !r && !locked);
+        var stoneLocked=locked && !r;
+        stone.className="daystone"+
+          (r?" filled":"")+
+          (isCurrent?" current":"")+
+          (stoneLocked?" locked":"");
+        stone.setAttribute("data-day",d);
+
+        if(r){
+          stone.innerHTML=
+            '<span class="ds-day">'+d+'日目</span>'+
+            '<span class="ds-main">'+ICON.check+'</span>'+
+            '<span class="ds-date">'+r.month+'/'+r.day+'</span>';
+        }else{
+          stone.innerHTML=
+            '<span class="ds-day">'+d+'日目</span>'+
+            '<span class="ds-main">'+d+'</span>'+
+            '<span class="ds-date">'+(isCurrent?"今ここ":(stoneLocked?"":"未記録"))+'</span>';
+        }
+        if(d===justDay && r){
+          stone.classList.add("juststone");
+        }
+        if(!stoneLocked){
+          stone.onclick=function(){openModal(d);};
+        }
+        node.appendChild(stone);
+
+        /* 「今ここ」の石にアバターを乗せる */
+        if(isCurrent){
+          var av=document.createElement("div");
+          av.className="avatar";
+          av.innerHTML=
+            '<span class="av-tag">あなた</span>'+
+            '<span class="av-body">'+ICON.avatar+'</span>';
+          /* 石の真上に配置（左右どちらの石かで横位置を合わせる） */
+          /* 石（幅78px）の中央にアバター（幅54px）を重ねる：(78-54)/2≒12px */
+          if(idx%2===0){ av.style.left="12px"; }
+          else{ av.style.right="12px"; }
+          av.style.top="-32px";
+          node.appendChild(av);
+        }
+        path.appendChild(node);
+      });
+      stepEl.appendChild(path);
+
+      /* --- クリア時の応援バナー --- */
+      if(st.banner){
+        var b=document.createElement("div");
+        b.className="step-banner";
+        b.textContent=allDone?("STEP"+st.n+" クリア！ "+st.banner):st.banner;
+        if(locked) b.style.opacity=".4";
+        stepEl.appendChild(b);
+      }
+
+      journey.appendChild(stepEl);
+    });
+
+    /* ゴール旗 */
+    var goal=document.createElement("div");
+    goal.className="jmark goal";
+    var reached=allDoneCount>=28;
+    goal.innerHTML='<div class="jflag">'+ICON.trophy+'</div>'+
+      '<div class="jmark-label">'+(reached?"ゴール達成！":"ゴール")+'</div>'+
+      '<div class="jmark-sub">'+
+        (reached?"28日間、本当によく頑張りました":"28日目の先に、ゴールが待っています")+
+      '</div>';
+    journey.appendChild(goal);
+
+    box.appendChild(journey);
+  }
+  /* afterRecordChange から呼ばれる軽量更新（互換維持） */
+  function paintAllCells(justDay){
+    renderSteps(justDay);
+  }
+  /* STEPクリア時に、その関所の道に光を走らせる */
+  function sweepStepPath(stepN){
+    var path=document.querySelector('.jpath[data-step="'+stepN+'"]');
+    if(!path) return;
+    path.classList.remove("sweep");
+    void path.offsetWidth;
+    path.classList.add("sweep");
+  }
+
+  var activeDay=null;
+  var activeRating=0;
+  function setRating(val){
+    activeRating=val;
+    var btns=document.querySelectorAll(".ratebtn");
+    for(var i=0;i<btns.length;i++){
+      btns[i].classList.toggle("sel",parseInt(btns[i].getAttribute("data-val"),10)===val);
+    }
+  }
+  function openModal(d){
+    activeDay=d;
+    var r=state.records[d];
+    $("m-title").textContent=d+"日目の記録";
+    if(r){
+      $("m-month").value=r.month;
+      $("m-day").value=r.day;
+    }else{
+      /* 未記録の日は本日をデフォルト表示 */
+      var t=new Date();
+      $("m-month").value=t.getMonth()+1;
+      $("m-day").value=t.getDate();
+    }
+    $("m-content").value=r&&r.content?r.content:"";
+    modalSelectedIds=(r&&Array.isArray(r.exerciseIds))?r.exerciseIds.slice():[];
+    renderSelectedChips();
+    $("m-time").value=(r&&r.time!=null&&r.time!=="")?r.time:"";
+    setRating(r&&r.rating?r.rating:0);
+    $("m-note").value=r&&r.note?r.note:"";
+    $("m-count").textContent=(r&&r.note?r.note.length:0)+" / 100";
+    $("m-clear").style.display=r?"block":"none";
+    var hasDetail=r&&(r.content||(r.exerciseIds&&r.exerciseIds.length)||(r.time!=null&&r.time!=="")||r.rating||r.note);
+    $("m-detail").classList.toggle("open",!!hasDetail);
+    $("m-detail-toggle").classList.toggle("open",!!hasDetail);
+    $("modal-bg").classList.add("show");
+  }
+  function closeModal(){
+    $("modal-bg").classList.remove("show");
+    activeDay=null;
+  }
+  /* 5段階の大変さ */
+  document.querySelectorAll(".ratebtn").forEach(function(btn){
+    btn.onclick=function(){
+      var v=parseInt(btn.getAttribute("data-val"),10);
+      setRating(activeRating===v?0:v); /* もう一度押すと選択解除 */
+    };
+  });
+  var DAYS_IN_MONTH=[0,31,29,31,30,31,30,31,31,30,31,30,31];
+  function findDuplicate(m,dy,exceptDay){
+    for(var k in state.records){
+      if(!state.records.hasOwnProperty(k)) continue;
+      if(parseInt(k,10)===exceptDay) continue;
+      var r=state.records[k];
+      if(r.month===m&&r.day===dy) return k;
+    }
+    return null;
+  }
+  $("m-today").onclick=function(){
+    var t=new Date();
+    $("m-month").value=t.getMonth()+1;
+    $("m-day").value=t.getDate();
+  };
+  $("m-detail-toggle").onclick=function(){
+    var open=!$("m-detail").classList.contains("open");
+    $("m-detail").classList.toggle("open",open);
+    $("m-detail-toggle").classList.toggle("open",open);
+  };
+  $("m-cancel").onclick=closeModal;
+  $("modal-bg").onclick=function(e){ if(e.target===$("modal-bg")) closeModal(); };
+  $("m-note").addEventListener("input",function(){
+    $("m-count").textContent=this.value.length+" / 100";
+  });
+  $("m-clear").onclick=function(){
+    delete state.records[activeDay];
+    save();afterRecordChange(null);closeModal();
+    toast("記録を消しました");
+  };
+  $("m-save").onclick=function(){
+    var m=parseInt($("m-month").value,10);
+    var dy=parseInt($("m-day").value,10);
+    if(!m||!dy||m<1||m>12||dy<1||dy>31){
+      toast("月と日を正しく入力してください");return;
+    }
+    if(dy>DAYS_IN_MONTH[m]){
+      toast(m+"月に"+dy+"日はありません");return;
+    }
+    var dup=findDuplicate(m,dy,activeDay);
+    if(dup){
+      toast(m+"/"+dy+"は"+dup+"日目にすでに記録されています");return;
+    }
+    var wasNew=!state.records[activeDay];
+    var savedDay=activeDay;
+    var tval=$("m-time").value;
+    state.records[activeDay]={
+      month:m,day:dy,
+      content:$("m-content").value,
+      exerciseIds:modalSelectedIds.slice(),
+      time:(tval===""?"":parseInt(tval,10)),
+      rating:activeRating,
+      note:$("m-note").value
+    };
+    save();
+    closeModal();
+    afterRecordChange(savedDay);
+    if(!wasNew) toast("記録を更新しました");
+  };
+  function afterRecordChange(justDay){
+    /* 再描画の前に「今回クリアされたSTEP」を判定する */
+    var newlyCleared=-1;
+    STEPS.forEach(function(st){
+      var allDone=st.days.every(function(d){return state.records[d];});
+      if(allDone && justDay && st.days.indexOf(justDay)>=0){
+        newlyCleared=st.n;
+      }
+    });
+    /* 道のりを再描画 */
+    renderSteps(justDay);
+    renderHome();
+    renderReward();
+    var c=doneCount();
+    if(c>=28&&justDay){
+      sweepStepPath(4);
+      celebrate("28日間 達成!","目標を達成しました。本当によく頑張りました。");
+    }else if(newlyCleared>0){
+      /* クリアした関所の道に光を走らせてからお祝い */
+      sweepStepPath(newlyCleared);
+      celebrate("STEP"+newlyCleared+" クリア!","よく頑張りました。この調子で続けましょう。");
+    }
+  }
+
+  /* ---- 達成お祝い ---- */
+  function celebrate(title,text){
+    $("celebrate-title").textContent=title;
+    $("celebrate-text").textContent=text;
+    setTimeout(function(){ $("celebrate").classList.add("show"); },300);
+  }
+  $("celebrate-close").onclick=function(){
+    $("celebrate").classList.remove("show");
+  };
+  $("celebrate").onclick=function(e){
+    if(e.target===$("celebrate")) $("celebrate").classList.remove("show");
+  };
+
+  function renderVideos(){
+    var box=$("videos");box.innerHTML="";
+    VIDEOS.forEach(function(v){
+      var row=document.createElement("button");
+      row.className="vrow";
+      row.innerHTML='<span class="vno">'+v.no+'</span>'+
+        '<span><span class="vname">'+v.name+'</span>'+
+        '<span class="veff">'+v.eff+'</span></span>'+
+        '<span class="varrow">'+ICON.play+'</span>';
+      row.onclick=function(){
+        if(v.url){ window.open(v.url,"_blank"); }
+        else{ toast("動画リンクは準備中です"); }
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function renderEvidence(){
+    var box=$("evidence");box.innerHTML="";
+    EVIDENCE.forEach(function(e){
+      var row=document.createElement("div");
+      row.className="ev";
+      row.innerHTML='<span class="evn">'+e.n+'</span>'+
+        '<span><span class="evt">'+e.t+'</span><br>'+
+        '<span class="evd">'+e.d+'</span></span>';
+      box.appendChild(row);
+    });
+  }
+
+  /* ===== 種目ライブラリ ===== */
+  var activeCat="all";
+  var ARROW_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+  function isPrescribed(id){
+    return state.prescribed.indexOf(id)>=0;
+  }
+  function togglePrescribe(id){
+    var i=state.prescribed.indexOf(id);
+    if(i>=0) state.prescribed.splice(i,1);
+    else state.prescribed.push(id);
+    save();
+  }
+  function findExercise(id){
+    for(var i=0;i<EXERCISES.length;i++){
+      if(EXERCISES[i].id===id) return EXERCISES[i];
+    }
+    return null;
+  }
+  function catCount(catId){
+    if(catId==="all") return EXERCISES.length;
+    if(catId==="rx") return state.prescribed.length;
+    var n=0;
+    for(var i=0;i<EXERCISES.length;i++){
+      if(EXERCISES[i].cat===catId) n++;
+    }
+    return n;
+  }
+
+  function renderCatTabs(){
+    var box=$("cat-tabs");box.innerHTML="";
+    var tabs=[{id:"all",label:"すべて"},{id:"rx",label:"処方済み"}].concat(CATEGORIES);
+    tabs.forEach(function(t){
+      var b=document.createElement("button");
+      b.className="cat-tab"+(activeCat===t.id?" active":"");
+      var cnt=catCount(t.id);
+      b.innerHTML=t.label+'<span class="cat-count">'+cnt+'</span>';
+      b.onclick=function(){
+        activeCat=t.id;
+        renderCatTabs();
+        renderExList();
+      };
+      box.appendChild(b);
+    });
+  }
+  function renderExList(){
+    var box=$("ex-list");box.innerHTML="";
+    var list=EXERCISES.filter(function(e){
+      if(activeCat==="all") return true;
+      if(activeCat==="rx") return isPrescribed(e.id);
+      return e.cat===activeCat;
+    });
+    if(list.length===0){
+      var empty=document.createElement("div");
+      empty.className="ex-empty";
+      empty.textContent=activeCat==="rx"
+        ?"処方された種目はまだありません。"
+        :"該当する種目がありません。";
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach(function(e){
+      var card=document.createElement("button");
+      card.className="ex-card"+(isPrescribed(e.id)?" prescribed":"");
+      card.innerHTML=
+        '<span class="ex-no">'+e.num+'</span>'+
+        '<span class="ex-body">'+
+          '<span class="ex-cat">'+e.catLabel+'</span>'+
+          '<span class="ex-name">'+e.name+
+            (isPrescribed(e.id)?'<span class="ex-tag">処方</span>':'')+
+          '</span>'+
+        '</span>'+
+        '<span class="ex-arrow">'+ARROW_SVG+'</span>';
+      card.onclick=function(){openExerciseDetail(e.id);};
+      box.appendChild(card);
+    });
+  }
+  function renderExercises(){
+    renderCatTabs();
+    renderExList();
+  }
+
+  /* ===== 種目詳細モーダル ===== */
+  var detailExId=null;
+  function openExerciseDetail(id){
+    var e=findExercise(id);if(!e) return;
+    detailExId=id;
+    $("exd-cat").textContent=e.catLabel+" "+e.num;
+    $("exd-name").textContent=e.name;
+    $("exd-summary").textContent=e.summary;
+    $("exd-tip").textContent=e.tip;
+    updateRxButton();
+    $("exd-bg").classList.add("show");
+  }
+  function updateRxButton(){
+    var btn=$("exd-rx");
+    if(isPrescribed(detailExId)){
+      btn.classList.add("on");
+      btn.textContent="処方解除";
+    }else{
+      btn.classList.remove("on");
+      btn.textContent="処方する";
+    }
+  }
+  $("exd-close").onclick=function(){$("exd-bg").classList.remove("show");};
+  $("exd-bg").onclick=function(e){
+    if(e.target===$("exd-bg")) $("exd-bg").classList.remove("show");
+  };
+  $("exd-rx").onclick=function(){
+    togglePrescribe(detailExId);
+    updateRxButton();
+    renderExercises();
+    toast(isPrescribed(detailExId)?"処方に追加しました":"処方を解除しました");
+  };
+
+  /* ===== 記録モーダルの種目セレクター ===== */
+  var modalSelectedIds=[];
+  var pickerWorkingIds=[];
+
+  function namesFromIds(ids){
+    var out=[];
+    for(var i=0;i<ids.length;i++){
+      var e=findExercise(ids[i]);
+      if(e) out.push(e.name);
+    }
+    return out;
+  }
+  function renderSelectedChips(){
+    var box=$("m-selected-chips");box.innerHTML="";
+    modalSelectedIds.forEach(function(id){
+      var e=findExercise(id);if(!e) return;
+      var chip=document.createElement("span");
+      chip.className="ex-chip";
+      chip.innerHTML=e.name+'<span class="x" data-id="'+id+'">&times;</span>';
+      chip.querySelector(".x").onclick=function(ev){
+        ev.stopPropagation();
+        var idx=modalSelectedIds.indexOf(id);
+        if(idx>=0) modalSelectedIds.splice(idx,1);
+        renderSelectedChips();
+        syncContentFromSelection();
+      };
+      box.appendChild(chip);
+    });
+  }
+  function syncContentFromSelection(){
+    /* 選択された種目名で content フィールドを埋める(40字制限) */
+    if(modalSelectedIds.length===0) return;
+    var names=namesFromIds(modalSelectedIds);
+    var joined=names.join("、");
+    if(joined.length>40) joined=joined.slice(0,39)+"…";
+    $("m-content").value=joined;
+  }
+
+  /* ピッカー(種目選択シート) */
+  function openPicker(){
+    pickerWorkingIds=modalSelectedIds.slice();
+    $("ps-search").value="";
+    renderPickerList("");
+    $("picker-bg").classList.add("show");
+  }
+  function closePicker(){$("picker-bg").classList.remove("show");}
+  function renderPickerList(filterText){
+    var box=$("ps-body");box.innerHTML="";
+    var ft=(filterText||"").trim();
+    var rx=[];var others=[];
+    EXERCISES.forEach(function(e){
+      if(ft && e.name.indexOf(ft)<0 && e.catLabel.indexOf(ft)<0) return;
+      if(isPrescribed(e.id)) rx.push(e);
+      else others.push(e);
+    });
+    function addRow(e){
+      var row=document.createElement("button");
+      row.className="ps-row"+(pickerWorkingIds.indexOf(e.id)>=0?" on":"");
+      row.innerHTML=
+        '<span class="ps-chk">'+(pickerWorkingIds.indexOf(e.id)>=0?ICON.check:'')+'</span>'+
+        '<span class="ps-info">'+
+          '<span class="ps-cat">'+e.catLabel+' '+e.num+'</span><br>'+
+          '<span class="ps-name">'+e.name+'</span>'+
+        '</span>';
+      row.onclick=function(){
+        var i=pickerWorkingIds.indexOf(e.id);
+        if(i>=0) pickerWorkingIds.splice(i,1);
+        else pickerWorkingIds.push(e.id);
+        renderPickerList($("ps-search").value);
+      };
+      box.appendChild(row);
+    }
+    if(rx.length>0){
+      var l1=document.createElement("div");
+      l1.className="ps-section-label";
+      l1.textContent="処方された種目";
+      box.appendChild(l1);
+      rx.forEach(addRow);
+    }
+    if(others.length>0){
+      var l2=document.createElement("div");
+      l2.className="ps-section-label";
+      l2.textContent=rx.length>0?"その他の種目":"すべての種目";
+      box.appendChild(l2);
+      others.forEach(addRow);
+    }
+    if(rx.length===0 && others.length===0){
+      var empty=document.createElement("div");
+      empty.className="ex-empty";
+      empty.textContent="該当する種目がありません。";
+      box.appendChild(empty);
+    }
+  }
+  $("m-pick-ex").onclick=openPicker;
+  $("ps-cancel").onclick=closePicker;
+  $("picker-bg").onclick=function(e){
+    if(e.target===$("picker-bg")) closePicker();
+  };
+  $("ps-search").addEventListener("input",function(){
+    renderPickerList(this.value);
+  });
+  $("ps-done").onclick=function(){
+    modalSelectedIds=pickerWorkingIds.slice();
+    renderSelectedChips();
+    syncContentFromSelection();
+    closePicker();
+  };
+
+  function renderReview(){
+    var box=$("review");
+    if(box.children.length>0) return;
+    REVIEW.forEach(function(g){
+      var card=document.createElement("div");
+      card.className="card rgroup";
+      card.innerHTML='<div class="rcat">'+g.cat+'</div>';
+      g.items.forEach(function(it){
+        var b=document.createElement("button");
+        b.className="ritem"+(state.reviewChecks[it]?" on":"");
+        b.innerHTML='<span class="chk">'+(state.reviewChecks[it]?ICON.check:'')+'</span><span>'+it+'</span>';
+        b.onclick=function(){
+          state.reviewChecks[it]=!state.reviewChecks[it];
+          b.className="ritem"+(state.reviewChecks[it]?" on":"");
+          b.querySelector(".chk").innerHTML=state.reviewChecks[it]?ICON.check:'';
+          save();
+        };
+        card.appendChild(b);
+      });
+      box.appendChild(card);
+    });
+  }
+  function renderReward(){
+    var c=doneCount();
+    var box=document.querySelector(".reward");
+    var txt=$("reward-text");
+    if(c>=28){
+      box.className="reward achieved";
+      txt.textContent="28日間の達成おめでとうございます。この画面を担当セラピストへお見せください。";
+    }else{
+      box.className="reward";
+      txt.textContent="あと"+(28-c)+"日で達成です。達成すると、この特典が使えるようになります。";
+    }
+  }
+  var noteTimer;
+  $("review-note").addEventListener("input",function(){
+    state.reviewNote=this.value;
+    clearTimeout(noteTimer);
+    noteTimer=setTimeout(save,400);
+  });
+
+  $("btn-export").onclick=function(){
+    try{
+      var data=JSON.stringify(state,null,2);
+      var blob=new Blob([data],{type:"application/json"});
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      var d=new Date();
+      a.download="運動習慣ブック_記録_"+(d.getMonth()+1)+"-"+d.getDate()+".json";
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+      toast("記録を書き出しました");
+    }catch(e){ toast("書き出しに失敗しました"); }
+  };
+  $("btn-import").onclick=function(){ $("import-file").click(); };
+  $("import-file").onclick=function(){ this.value=""; };
+  $("import-file").onchange=function(){
+    var file=this.files[0];
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var p=JSON.parse(reader.result);
+        if(!p||typeof p!=="object"||!p.records){
+          toast("正しい記録ファイルではありません");return;
+        }
+        if(!confirm("現在の記録を、読み込んだ記録で置きかえます。よろしいですか?")) return;
+        state.records=p.records||{};
+        state.reviewChecks=p.reviewChecks||{};
+        state.reviewNote=p.reviewNote||"";
+        state.prescribed=Array.isArray(p.prescribed)?p.prescribed:[];
+        save();
+        $("review").innerHTML="";
+        renderSteps();renderReview();renderReward();renderExercises();
+        $("review-note").value=state.reviewNote;
+        renderHome();
+        toast("記録を読み込みました");
+      }catch(e){ toast("ファイルを読み込めませんでした"); }
+    };
+    reader.readAsText(file);
+  };
+
+  function renderNav(){
+    var bar=$("navbar");bar.innerHTML="";
+    NAV.forEach(function(n){
+      var b=document.createElement("button");
+      b.className="navbtn";
+      b.setAttribute("data-nav",n.id);
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+n.icon+'</svg>'+
+        '<span>'+n.label+'</span><span class="navdot"></span>';
+      b.onclick=function(){go(n.id);};
+      bar.appendChild(b);
+    });
+  }
+  function go(id){
+    var screens=["home","cal","exercises","videos","learn","review"];
+    screens.forEach(function(s){
+      var el=$("s-"+s);
+      var willActive=(s===id);
+      if(willActive&&!el.classList.contains("active")){
+        el.classList.add("active");
+        /* 再アニメーションのためリフロー */
+        void el.offsetWidth;
+      }else if(!willActive){
+        el.classList.remove("active");
+      }
+    });
+    var navMap={home:"home",cal:"cal",exercises:"exercises",videos:"videos",learn:"home",review:"review"};
+    var navbtns=document.querySelectorAll(".navbtn");
+    for(var i=0;i<navbtns.length;i++){
+      navbtns[i].classList.toggle("active",
+        navbtns[i].getAttribute("data-nav")===navMap[id]);
+    }
+    window.scrollTo(0,0);
+  }
+
+  $("home-cta").onclick=function(){
+    go("cal");
+    var todayDay=isTodayRecorded();
+    openModal(todayDay||nextDay());
+  };
+  document.querySelectorAll("[data-nav]").forEach(function(el){
+    if(el.classList.contains("tile")){
+      el.onclick=function(){go(el.getAttribute("data-nav"));};
+    }
+  });
+
+  loadPref();
+  loadFlags();
+  load();
+  renderNav();
+  renderSteps();
+  renderVideos();
+  renderEvidence();
+  renderReview();
+  renderReward();
+  renderExercises();
+  $("review-note").value=state.reviewNote;
+  renderHome();
+  go("home");
+
+  /* 初回のみガイドを表示（QRから初めて開いた人向け） */
+  if(!flags.onboarded){
+    showOnboard();
+  }
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
